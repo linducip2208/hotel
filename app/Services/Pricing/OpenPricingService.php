@@ -60,7 +60,9 @@ class OpenPricingService
 
         if ($rate) {
             return [
-                'price' => (float) $rate->price,
+                // HH-FIX: kolom rates adalah `amount` (bukan `price`); baca
+                // toleran agar harga direct tidak pernah 0 diam-diam.
+                'price' => (float) ($rate->amount ?? $rate->price ?? 0),
                 'source' => 'rate',
                 'stop_sell' => false,
                 'closed_to_arrival' => false,

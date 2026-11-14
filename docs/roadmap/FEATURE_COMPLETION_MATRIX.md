@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **215 passed / 0 failed (578 assertions)**.
+Branch `audit/phase1-inventory`, suite: **222 passed / 0 failed (602 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -10,8 +10,9 @@ Branch `audit/phase1-inventory`, suite: **215 passed / 0 failed (578 assertions)
 | Kiosk/E-Reg/DigitalKey/OOO/TapeChart/AI-assign | 🟡 fungsional, tanpa test khusus | route+service ada; test = follow-up HH |
 | Journal + Folio posting | ✅ done+tested, **idempotent** (P0 round2) | JournalPosterTest + SecurityP0Round2Test |
 | AR/AP/TB/P&L/BS | 🟡 fungsional, tanpa service/test khusus | controller+Blade ada |
-| Coretax/PB1/BankReco/Budget/Owner/Deposit/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
-| Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ fungsional | ChannelSyncTest; parity/ARI e2e = follow-up |
+| Deposit | ✅ tested (receive/refund/forfeit/stats) | DepositServiceTest |
+| Coretax/PB1/BankReco/Budget/Owner/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
+| Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ parity kini tested (3 bug fixed: skema snapshot, harga direct-0, tanda breach terbalik) | ParityMonitorTest + ChannelSyncTest; ARI e2e = follow-up |
 | Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | 🟡 fungsional | DemandForecasterTest; sisanya follow-up |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional | PayrollServiceTest, HrTest, ReportTest |
