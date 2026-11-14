@@ -89,8 +89,10 @@ class ReportController extends Controller
             ->get()
             ->map(function ($a) use ($asOf) {
                 $sum = JournalLine::whereHas('entry', function ($q) use ($asOf) {
+                    // HH-FIX: tidak ada kolom journal_date di journal_entries;
+                    // pakai posted_at (date) sebagai tanggal pembukuan.
                     $q->where('property_id', app('current_property')->id)
-                        ->where('journal_date', '<=', $asOf)
+                        ->whereDate('posted_at', '<=', $asOf)
                         ->where('status', 'posted');
                 })
                     ->where('account_id', $a->id);

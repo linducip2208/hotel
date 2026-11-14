@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **207 passed / 0 failed (556 assertions)**.
+Branch `audit/phase1-inventory`, suite: **215 passed / 0 failed (578 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|

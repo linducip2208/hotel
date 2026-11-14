@@ -27,13 +27,17 @@ class OverbookingService
 
         $noShowRate = $totalBooked > 0 ? $noShows / $totalBooked : 0.05;
 
-        $dowCancels = Reservation::where('property_id', $property->id)
+        // HH-P0 portability: DAYOFWEEK() hanya ada di MySQL; test suite memakai
+        // sqlite. Ambil pembatalan 30 hari lalu filter hari-dalam-minggu di PHP.
+        $cancelCandidates = Reservation::where('property_id', $property->id)
             ->whereHas('rooms', fn ($q) => $q->where('room_type_id', $roomTypeId))
             ->whereDate('check_in', '>=', now()->subDays(30))
             ->whereDate('check_in', '<', now()->startOfDay())
-            ->whereRaw('DAYOFWEEK(check_in) = ?', [$date->dayOfWeek + 1])
             ->whereIn('status', ['cancelled'])
-            ->count();
+            ->pluck('check_in');
+        $dowCancels = $cancelCandidates->filter(
+            fn ($c) => Carbon::parse($c)->dayOfWeek === $date->dayOfWeek
+        )->count();
 
         $inventory = Inventory::where('property_id', $property->id)
             ->where('room_type_id', $roomTypeId)
