@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **235 passed / 0 failed (657 assertions)**.
+Branch `audit/phase1-inventory`, suite: **237 passed / 0 failed (663 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -11,7 +11,7 @@ Branch `audit/phase1-inventory`, suite: **235 passed / 0 failed (657 assertions)
 | Journal + Folio posting | ✅ done+tested, **idempotent** (P0 round2) | JournalPosterTest + SecurityP0Round2Test |
 | AR | ✅ tested (aging buckets, mark overdue, per-account) | ArAgingServiceTest |
 | TB/P&L/BS + period lock | ✅ tested | FinanceReportsTest |
-| AP | 🟡 fungsional, tanpa test khusus | controller+Blade ada |
+| AP | ✅ tested (aging buckets, per-supplier) | ApAgingServiceTest |
 | Deposit | ✅ tested (receive/refund/forfeit/stats) | DepositServiceTest |
 | Chargeback | ✅ tested (lifecycle/stats/deadlines) | ChargebackServiceTest |
 | Bank Reco | ✅ tested; 2 bug fixed (journal_date di autoMatch, compact bank_only) | BankReconciliationTest |
