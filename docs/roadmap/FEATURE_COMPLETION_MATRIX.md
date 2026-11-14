@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **227 passed / 0 failed (624 assertions)**.
+Branch `audit/phase1-inventory`, suite: **230 passed / 0 failed (637 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -13,7 +13,9 @@ Branch `audit/phase1-inventory`, suite: **227 passed / 0 failed (624 assertions)
 | Deposit | ✅ tested (receive/refund/forfeit/stats) | DepositServiceTest |
 | Chargeback | ✅ tested (lifecycle/stats/deadlines) | ChargebackServiceTest |
 | Bank Reco | ✅ tested; 2 bug fixed (journal_date di autoMatch, compact bank_only) | BankReconciliationTest |
-| Coretax/PB1/BankReco/Budget/Owner/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
+| FX | ✅ tested (convert + rate card, cache-seeded, no network) | FxAndEfakturTest |
+| Coretax | ✅ e-Faktur XML folio tested (DJP 4.0, well-formed) | FxAndEfakturTest |
+| PB1/BankReco/Budget/Owner/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
 | Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ parity kini tested (3 bug fixed: skema snapshot, harga direct-0, tanda breach terbalik) | ParityMonitorTest + ChannelSyncTest; ARI e2e = follow-up |
 | Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | 🟡 fungsional | DemandForecasterTest; sisanya follow-up |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
