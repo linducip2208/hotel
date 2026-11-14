@@ -118,7 +118,15 @@ final class BankReconciliationService
             }
         }
 
-        return compact('matched', 'suggested', 'bank_only', 'pms_only');
+        // HH-FIX: compact() memakai nama snake_case sementara variabelnya
+        // camelCase ($bankOnly/$pmsOnly) → undefined variable → 500.
+        // Kembalikan mapping eksplisit sesuai kontrak @return + Blade.
+        return [
+            'matched' => $matched,
+            'suggested' => $suggested,
+            'bank_only' => $bankOnly,
+            'pms_only' => $pmsOnly,
+        ];
     }
 
     /** Manually reconcile a bank statement line with a folio payment. */
@@ -175,9 +183,10 @@ final class BankReconciliationService
         }
 
         $journalLines = JournalLine::whereHas('entry', function ($q) use ($propertyId, $statement) {
+            // HH-FIX: journal_entries tidak punya kolom journal_date — pakai posted_at.
             $q->where('property_id', $propertyId)
                 ->where('status', 'posted')
-                ->whereBetween('journal_date', [
+                ->whereBetween('posted_at', [
                     Carbon::parse($statement->period_from)->subDays(3)->toDateString(),
                     Carbon::parse($statement->period_to)->addDays(3)->toDateString(),
                 ]);
@@ -207,7 +216,7 @@ final class BankReconciliationService
                 if ($glAmount == 0) {
                     continue;
                 }
-                $glDate = Carbon::parse($jl->entry->journal_date);
+                $glDate = Carbon::parse($jl->entry->posted_at);
 
                 $score = 0;
                 $dayDiff = abs($bankDate->diffInDays($glDate));
