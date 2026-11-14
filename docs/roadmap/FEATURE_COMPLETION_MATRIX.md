@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **237 passed / 0 failed (663 assertions)**.
+Branch `audit/phase1-inventory`, suite: **239 passed / 0 failed (672 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -21,7 +21,9 @@ Branch `audit/phase1-inventory`, suite: **237 passed / 0 failed (663 assertions)
 | Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ parity kini tested (3 bug fixed: skema snapshot, harga direct-0, tanda breach terbalik) | ParityMonitorTest + ChannelSyncTest; ARI e2e = follow-up |
 | Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | ✅ weather tested (2 bug fixed: kolom reason, idempotensi sqlite) | WeatherPricingTest + DemandForecasterTest; sisanya follow-up |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
-| HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional | PayrollServiceTest, HrTest, ReportTest |
+| HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional; minibar tested | PayrollServiceTest, HrTest, ReportTest, MinibarCheckoutTest |
+| Minibar | ✅ tested (folio posting + auto-charge exactly-once) | MinibarCheckoutTest |
+| PB1 | ✅ tested (regional rate, newest-wins, default 10%) | Pb1CalculatorTest |
 | Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1) |
 | AI BYOK + budget/audit | ✅ slice baru | AiUsageTracker + ConciergeService gate + test |
 | ComfyUI/Wan render pipeline | ✅ slice baru (butuh GPU host user) | ComfyUIImageService + RenderRoomImageJob + Http::fake test |
