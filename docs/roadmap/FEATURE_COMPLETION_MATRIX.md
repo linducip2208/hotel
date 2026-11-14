@@ -1,0 +1,26 @@
+# Feature Completion Matrix — HotelHub (2026-11-14)
+
+Branch `audit/phase1-inventory`, suite: **207 passed / 0 failed (556 assertions)**.
+
+| Domain | Status | Bukti |
+|---|---|---|
+| FO Reservasi | ✅ done+tested | ReservationFlow/CheckInOut/Filter/BookingEngine tests |
+| Night Audit | ✅ done+tested | NightAuditServiceTest |
+| Cashier Shift | ✅ done+tested | CashierShiftTest + ReportTest |
+| Kiosk/E-Reg/DigitalKey/OOO/TapeChart/AI-assign | 🟡 fungsional, tanpa test khusus | route+service ada; test = follow-up HH |
+| Journal + Folio posting | ✅ done+tested, **idempotent** (P0 round2) | JournalPosterTest + SecurityP0Round2Test |
+| AR/AP/TB/P&L/BS | 🟡 fungsional, tanpa service/test khusus | controller+Blade ada |
+| Coretax/PB1/BankReco/Budget/Owner/Deposit/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
+| Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ fungsional | ChannelSyncTest; parity/ARI e2e = follow-up |
+| Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | 🟡 fungsional | DemandForecasterTest; sisanya follow-up |
+| Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
+| HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional | PayrollServiceTest, HrTest, ReportTest |
+| Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1) |
+| AI BYOK + budget/audit | ✅ slice baru | AiUsageTracker + ConciergeService gate + test |
+| ComfyUI/Wan render pipeline | ✅ slice baru (butuh GPU host user) | ComfyUIImageService + RenderRoomImageJob + Http::fake test |
+| UI redesign enterprise | ⏳ belum mulai | diblokir: 109 file view dirty milik agen concurrent; StaticBladeAuditTest menjaga no-placeholder |
+| Mass-assignment audit menyeluruh | ⏳ terjadwal | pola $guarded=['id'] + FormRequest; butuh audit per-Request |
+| License Host-spoof hardening | ⏳ terjadwal | file terkait dirty milik agen concurrent — tidak disentuh |
+
+Catatan: file dirty agen concurrent (109 file, `git status`) tidak disentuh sama sekali.
+Stash `stash@{0}` (WIP main) tetap utuh.
