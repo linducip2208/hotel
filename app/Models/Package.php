@@ -13,7 +13,13 @@ class Package extends Model
 
     protected $casts = [
         'base_price' => 'decimal:2',
+        'price_from' => 'decimal:2',
+        'price_to' => 'decimal:2',
         'is_active' => 'boolean',
+        // HH-FIX: tanpa cast ini dynamic_options tersimpan/terbaca sebagai
+        // string → getDynamicOptions/calculatePriceRange rusak.
+        'is_dynamic' => 'boolean',
+        'dynamic_options' => 'array',
     ];
 
     public function property()
