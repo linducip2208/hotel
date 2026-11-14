@@ -8,11 +8,32 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
+use Symfony\Component\HttpFoundation\Response;
 
 class TwoFactorChallengeController extends Controller
 {
+    private const MAX_ATTEMPTS = 5;
+
+    private const DECAY_SECONDS = 60;
+
+    protected function throttleKey(Request $request): string
+    {
+        return 'two-factor:'.(string) session('two_factor_user_id').'|'.$request->ip();
+    }
+
+    protected function ensureNotRateLimited(Request $request): void
+    {
+        if (RateLimiter::tooManyAttempts($this->throttleKey($request), self::MAX_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($this->throttleKey($request));
+            throw ValidationException::withMessages([
+                // HH-P0: brute-force TOTP (6 digit) harus dibatasi.
+                'code' => [__('Too many attempts. Please try again in :seconds seconds.', ['seconds' => $seconds])],
+            ])->status(Response::HTTP_TOO_MANY_REQUESTS);
+        }
+    }
     public function create()
     {
         if (! session('two_factor_pending')) {
@@ -28,15 +49,19 @@ class TwoFactorChallengeController extends Controller
             'code' => ['required', 'string'],
         ]);
 
+        $this->ensureNotRateLimited($request);
+
         /** @var User|null $user */
         $user = User::findOrFail(session('two_factor_user_id'));
 
         if (! $user->verifyTwoFactorCode($request->input('code'))) {
+            RateLimiter::hit($this->throttleKey($request), self::DECAY_SECONDS);
             throw ValidationException::withMessages([
                 'code' => [__('The provided two-factor authentication code is invalid.')],
             ]);
         }
 
+        RateLimiter::clear($this->throttleKey($request));
         Auth::login($user, session('two_factor_remember', false));
 
         $user->update([
@@ -57,15 +82,19 @@ class TwoFactorChallengeController extends Controller
             'recovery_code' => ['required', 'string'],
         ]);
 
+        $this->ensureNotRateLimited($request);
+
         /** @var User|null $user */
         $user = User::findOrFail(session('two_factor_user_id'));
 
         if (! $user->consumeRecoveryCode($request->input('recovery_code'))) {
+            RateLimiter::hit($this->throttleKey($request), self::DECAY_SECONDS);
             throw ValidationException::withMessages([
                 'recovery_code' => [__('The provided recovery code is invalid or has already been used.')],
             ]);
         }
 
+        RateLimiter::clear($this->throttleKey($request));
         Auth::login($user, session('two_factor_remember', false));
 
         $user->update([

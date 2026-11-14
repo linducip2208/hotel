@@ -11,6 +11,14 @@ class ConciergeService
 
     public function chat(Property $property, string $userMessage, array $history = [], string $locale = 'id'): array
     {
+        $tracker = app(AiUsageTracker::class);
+        $gate = $tracker->allowed($property, 'ai_concierge');
+        if (! $gate['allowed']) {
+            $tracker->record($property, 'ai_concierge', [], 'blocked_budget');
+
+            return ['ok' => false, 'error' => 'AI token budget exceeded for this month'];
+        }
+
         $adapter = $this->registry->forFeature($property->id, 'ai_concierge');
         if (! $adapter) {
             return ['ok' => false, 'error' => 'No AI concierge provider'];
@@ -25,6 +33,10 @@ class ConciergeService
 
         try {
             $r = $adapter->chat($messages, options: ['max_tokens' => 800, 'temperature' => 0.7]);
+            try {
+                app(AiUsageTracker::class)->record($property, 'ai_concierge', is_array($r) ? $r : []);
+            } catch (\Throwable) {
+            }
 
             return ['ok' => $r['ok'] ?? false, 'reply' => $r['content'] ?? null];
         } catch (\Throwable $e) {

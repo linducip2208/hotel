@@ -46,8 +46,18 @@ class InitializeTenancy
 
     protected function resolveTenant(Request $request): ?Tenant
     {
+        // HH-P0: header tenant hanya dihormati untuk request terautentikasi.
+        // Header anonim memungkinkan probing lintas-tenant; alur session/domain
+        // (dipakai booking engine publik) tetap berfungsi untuk guest.
         if ($tenantId = $request->header('X-Tenant-ID')) {
-            return Tenant::find($tenantId);
+            if ($request->user() || $request->user('admin') || $request->user('customer')) {
+                if (is_string($tenantId) && preg_match('/^[A-Za-z0-9\-_]{1,64}$/', $tenantId)) {
+                    return Tenant::find($tenantId);
+                }
+
+                return null;
+            }
+            // Guest: abaikan header, lanjut ke session/domain resolution.
         }
 
         if ($tenantId = session('current_tenant_id')) {

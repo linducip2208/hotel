@@ -70,6 +70,16 @@ class JournalPoster
 
     public function postFolioPayment(Folio $folio, FolioPayment $p): JournalEntry
     {
+        // HH-P0 idempotency: pembayaran yang sama tidak boleh dijurnal dua kali
+        // (retry webhook / double-click kasir). Kembalikan entry lama bila ada.
+        $existing = JournalEntry::where('property_id', $folio->property_id)
+            ->where('source_type', 'folio_payment')
+            ->where('source_id', $p->id)
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
         $debitAccount = match ($p->method) {
             'cash' => '1-1010',
             'card', 'qris', 'transfer' => '1-1020',
