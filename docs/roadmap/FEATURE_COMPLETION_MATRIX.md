@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **248 passed / 0 failed (702 assertions)**.
+Branch `audit/phase1-inventory`, suite: **250 passed / 0 failed (711 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -24,6 +24,8 @@ Branch `audit/phase1-inventory`, suite: **248 passed / 0 failed (702 assertions)
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional; minibar tested | PayrollServiceTest, HrTest, ReportTest, MinibarCheckoutTest |
 | Owner portal | ✅ tested (summary/distribution/P&L; 4 kolom hantu fixed) | OwnerAndAiRevenueTest |
 | AI revenue agent | ✅ tested (soft-fail + apply overrides) | OwnerAndAiRevenueTest |
+| Budget | ✅ tested (draft auto-create + idempotent line) | AiFallbackAndBudgetTest |
+| AI concierge/sentiment | ✅ tested (soft-fail, neutral default) | AiFallbackAndBudgetTest |
 | Minibar | ✅ tested (folio posting + auto-charge exactly-once) | MinibarCheckoutTest |
 | PB1 | ✅ tested (regional rate, newest-wins, default 10%) | Pb1CalculatorTest |
 | Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1) |
