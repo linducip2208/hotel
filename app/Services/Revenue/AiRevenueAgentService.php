@@ -94,8 +94,9 @@ class AiRevenueAgentService
                     'override_date' => $date->toDateString(),
                 ],
                 [
+                    // HH-FIX: rate_overrides tidak punya kolom `reason`.
                     'price' => $rec['suggested_rate'] ?? 0,
-                    'reason' => 'AI Revenue Agent: '.($rec['reason'] ?? 'optimasi'),
+                    'source' => 'dynamic',
                 ]
             );
             $applied++;

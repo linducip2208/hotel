@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **246 passed / 0 failed (690 assertions)**.
+Branch `audit/phase1-inventory`, suite: **248 passed / 0 failed (702 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -22,6 +22,8 @@ Branch `audit/phase1-inventory`, suite: **246 passed / 0 failed (690 assertions)
 | Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | ✅ weather + upsell + packaging tested (Package cast fix) | WeatherPricingTest, UpsellEngineTest, DynamicPackagingTest, DemandForecasterTest; sisanya follow-up |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional; minibar tested | PayrollServiceTest, HrTest, ReportTest, MinibarCheckoutTest |
+| Owner portal | ✅ tested (summary/distribution/P&L; 4 kolom hantu fixed) | OwnerAndAiRevenueTest |
+| AI revenue agent | ✅ tested (soft-fail + apply overrides) | OwnerAndAiRevenueTest |
 | Minibar | ✅ tested (folio posting + auto-charge exactly-once) | MinibarCheckoutTest |
 | PB1 | ✅ tested (regional rate, newest-wins, default 10%) | Pb1CalculatorTest |
 | Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1) |

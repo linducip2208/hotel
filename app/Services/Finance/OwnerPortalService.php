@@ -25,9 +25,11 @@ class OwnerPortalService
             ->where('is_void', false)
             ->sum('amount');
 
+        // HH-FIX: ap_bills tidak punya kolom bill_date/total —
+        // pakai issued_at + grand_total yang nyata di migrasi.
         $expense = ApBill::where('property_id', $property->id)
-            ->whereBetween('bill_date', [$start, $end])
-            ->sum('total');
+            ->whereBetween('issued_at', [$start, $end])
+            ->sum('grand_total');
 
         $gop = $revenue - $expense;
 
@@ -140,58 +142,29 @@ class OwnerPortalService
         $start = Carbon::parse($period)->startOfMonth();
         $end = Carbon::parse($period)->endOfMonth();
 
-        $roomRevenue = FolioCharge::where('property_id', $property->id)
+        // HH-FIX: folio_charges memakai `category` (bukan `charge_type`) dengan
+        // nilai room|fnb|minibar|laundry|spa|service_charge|pb1|ppn|addon|other|discount|package.
+        $base = fn () => FolioCharge::where('property_id', $property->id)
             ->whereBetween('charge_date', [$start, $end])
-            ->where('charge_type', 'room')
-            ->where('is_void', false)
+            ->where('is_void', false);
+
+        $roomRevenue = (clone $base())->where('category', 'room')->sum('amount');
+        $fnbRevenue = (clone $base())->whereIn('category', ['fnb', 'restaurant'])->sum('amount');
+        $taxCollected = (clone $base())->whereIn('category', ['tax', 'pb1', 'ppn'])->sum('amount');
+        $discounts = (clone $base())->where('category', 'discount')->sum('amount');
+        $otherRevenue = (clone $base())
+            ->whereNotIn('category', ['room', 'fnb', 'restaurant', 'tax', 'pb1', 'ppn', 'discount'])
             ->sum('amount');
 
-        $fnbRevenue = FolioCharge::where('property_id', $property->id)
-            ->whereBetween('charge_date', [$start, $end])
-            ->where('charge_type', 'fnb')
-            ->where('is_void', false)
-            ->sum('amount');
-
-        $otherRevenue = FolioCharge::where('property_id', $property->id)
-            ->whereBetween('charge_date', [$start, $end])
-            ->whereNotIn('charge_type', ['room', 'fnb', 'tax', 'discount'])
-            ->where('is_void', false)
-            ->sum('amount');
-
-        $taxCollected = FolioCharge::where('property_id', $property->id)
-            ->whereBetween('charge_date', [$start, $end])
-            ->where('charge_type', 'tax')
-            ->where('is_void', false)
-            ->sum('amount');
-
-        $discounts = FolioCharge::where('property_id', $property->id)
-            ->whereBetween('charge_date', [$start, $end])
-            ->where('charge_type', 'discount')
-            ->where('is_void', false)
-            ->sum('amount');
-
-        $payrollExpense = ApBill::where('property_id', $property->id)
-            ->whereBetween('bill_date', [$start, $end])
-            ->where('category', 'payroll')
-            ->sum('total');
-
-        $utilityExpense = ApBill::where('property_id', $property->id)
-            ->whereBetween('bill_date', [$start, $end])
-            ->where('category', 'utility')
-            ->sum('total');
-
-        $maintenanceExpense = ApBill::where('property_id', $property->id)
-            ->whereBetween('bill_date', [$start, $end])
-            ->where('category', 'maintenance')
-            ->sum('total');
-
+        // HH-NOTE: ap_bills tidak punya kolom `category`, sehingga split
+        // payroll/utility/maintenance belum dimungkinkan — seluruh beban
+        // masuk other_expense (follow-up: tambah kolom category nullable).
         $otherExpense = ApBill::where('property_id', $property->id)
-            ->whereBetween('bill_date', [$start, $end])
-            ->whereNotIn('category', ['payroll', 'utility', 'maintenance'])
-            ->sum('total');
+            ->whereBetween('issued_at', [$start, $end])
+            ->sum('grand_total');
 
         $grossRevenue = $roomRevenue + $fnbRevenue + $otherRevenue;
-        $totalExpenses = $payrollExpense + $utilityExpense + $maintenanceExpense + $otherExpense;
+        $totalExpenses = (float) $otherExpense;
         $noi = $grossRevenue - $totalExpenses - abs($discounts);
 
         return array_merge($summary, [
@@ -201,9 +174,9 @@ class OwnerPortalService
             'gross_revenue' => $grossRevenue,
             'discounts' => $discounts,
             'tax_collected' => $taxCollected,
-            'payroll_expense' => $payrollExpense,
-            'utility_expense' => $utilityExpense,
-            'maintenance_expense' => $maintenanceExpense,
+            'payroll_expense' => 0.0,
+            'utility_expense' => 0.0,
+            'maintenance_expense' => 0.0,
             'other_expense' => $otherExpense,
             'total_expenses' => $totalExpenses,
             'noi' => $noi,
