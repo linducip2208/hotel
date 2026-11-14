@@ -129,17 +129,26 @@ class WeatherPricingService
         foreach ($roomTypes as $rt) {
             $suggestion = $this->suggestPriceAdjustment($property, $rt, $date);
             if ($suggestion['adjusted'] && $suggestion['adjustment_pct'] != 0) {
-                RateOverride::updateOrCreate(
-                    [
+                // HH-FIX: cari existing via whereDate agar cocok di sqlite
+                // (kolom DATE tersimpan sebagai datetime) maupun MySQL.
+                $existing = RateOverride::where('property_id', $property->id)
+                    ->where('room_type_id', $rt->id)
+                    ->whereNull('channel_id')
+                    ->whereDate('override_date', $date)
+                    ->first();
+                $payload = [
+                    'price' => $suggestion['suggested_rate'],
+                    'source' => 'dynamic',
+                ];
+                if ($existing) {
+                    $existing->update($payload);
+                } else {
+                    RateOverride::create([
                         'property_id' => $property->id,
                         'room_type_id' => $rt->id,
                         'override_date' => $date,
-                    ],
-                    [
-                        'price' => $suggestion['suggested_rate'],
-                        'reason' => "Cuaca: {$suggestion['condition']} (x{$suggestion['multiplier']})",
-                    ]
-                );
+                    ] + $payload);
+                }
                 $applied++;
             }
         }

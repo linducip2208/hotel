@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **233 passed / 0 failed (648 assertions)**.
+Branch `audit/phase1-inventory`, suite: **235 passed / 0 failed (657 assertions)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -19,7 +19,7 @@ Branch `audit/phase1-inventory`, suite: **233 passed / 0 failed (648 assertions)
 | Coretax | ✅ e-Faktur XML folio tested (DJP 4.0, well-formed) | FxAndEfakturTest |
 | PB1/BankReco/Budget/Owner/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
 | Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ parity kini tested (3 bug fixed: skema snapshot, harga direct-0, tanda breach terbalik) | ParityMonitorTest + ChannelSyncTest; ARI e2e = follow-up |
-| Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | 🟡 fungsional | DemandForecasterTest; sisanya follow-up |
+| Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | ✅ weather tested (2 bug fixed: kolom reason, idempotensi sqlite) | WeatherPricingTest + DemandForecasterTest; sisanya follow-up |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional | PayrollServiceTest, HrTest, ReportTest |
 | Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1) |
