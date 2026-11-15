@@ -16,7 +16,7 @@ class LoyaltyService
 
     public function enroll(Guest $guest): LoyaltyMember
     {
-        return LoyaltyMember::firstOrCreate(
+        $member = LoyaltyMember::firstOrCreate(
             ['guest_id' => $guest->id],
             [
                 'property_id' => $guest->property_id ?? 1,
@@ -25,6 +25,16 @@ class LoyaltyService
                 'lifetime_points' => 0,
             ]
         );
+        // HH-FIX: anggota baru langsung mendapat tier awal agar tidak tier-less.
+        if (! $member->tier_id) {
+            $base = LoyaltyTier::where('property_id', $member->property_id)
+                ->orderBy('points_threshold')->first();
+            if ($base) {
+                $member->update(['tier_id' => $base->id]);
+            }
+        }
+
+        return $member->fresh();
     }
 
     public function awardForStay(Reservation $reservation): ?LoyaltyTransaction
@@ -63,6 +73,11 @@ class LoyaltyService
 
     public function redeem(LoyaltyMember $member, int $points, string $description): ?LoyaltyTransaction
     {
+        // HH-FIX: tolak jumlah tidak positif — redeem(0/-x) sebelumnya lolos
+        // dan redeem negatif justru menambah saldo via decrement(-x).
+        if ($points <= 0) {
+            return null;
+        }
         if ($member->points_balance < $points) {
             return null;
         }

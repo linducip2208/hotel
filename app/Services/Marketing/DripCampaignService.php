@@ -91,10 +91,27 @@ class DripCampaignService
                             ->subject($step->subject ?? 'Pesan dari '.config('app.name'));
                     });
                 } else {
-                    // WhatsApp via messaging service
-                    $client = app(MessagingService::class);
-                    if (method_exists($client, 'send')) {
-                        $client->send($guest->phone, $message);
+                    // WhatsApp via messaging service: tercatat sebagai thread
+                    // + didispatch bila provider wa_transactional dikonfigurasi.
+                    // TANPA provider, reply() jujur mengembalikan status
+                    // queued — item drip wajib failed, bukan diklaim sent.
+                    $thread = \App\Models\MessageThread::where('property_id', $item->property_id)
+                        ->where('guest_id', $guest->id)
+                        ->where('channel', 'whatsapp')
+                        ->where('status', 'open')
+                        ->first();
+                    if (! $thread) {
+                        $thread = \App\Models\MessageThread::create([
+                            'property_id' => $item->property_id,
+                            'guest_id' => $guest->id,
+                            'reservation_id' => $item->reservation_id,
+                            'channel' => 'whatsapp',
+                            'status' => 'open',
+                        ]);
+                    }
+                    $msg = app(\App\Services\Communication\MessagingService::class)->reply($thread, $message);
+                    if ($msg->status !== 'sent') {
+                        throw new \RuntimeException('WhatsApp belum terkirim: provider wa_transactional belum dikonfigurasi.');
                     }
                 }
 

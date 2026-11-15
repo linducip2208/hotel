@@ -537,13 +537,10 @@ class ReservationService
     }
 
     /**
-     * Penalty percentage from the reservation's cancellation policy.
-     * Chooses the matching rule (highest days_before <= days remaining).
+     * Resolve the applicable cancellation policy (rate-plan specific or default).
      */
-    public function computeCancellationPenalty(Reservation $r): float
+    protected function resolvePolicy(Reservation $r): ?CancellationPolicy
     {
-        $daysBefore = now()->startOfDay()->diffInDays(Carbon::parse($r->check_in)->startOfDay(), false);
-
         $policyId = null;
         foreach ($r->rooms as $rr) {
             if ($rr->rate_plan_id) {
@@ -554,9 +551,46 @@ class ReservationService
                 }
             }
         }
-        $policy = $policyId
+
+        return $policyId
             ? CancellationPolicy::where('property_id', $r->property_id)->find($policyId)
             : CancellationPolicy::where('property_id', $r->property_id)->where('is_default', true)->where('is_active', true)->first();
+    }
+
+    /**
+     * No-show penalty: policy penalty when a policy exists, otherwise the
+     * industry-standard first-night room charge (never silently zero).
+     */
+    public function computeNoShowPenalty(Reservation $r): float
+    {
+        $policy = $this->resolvePolicy($r);
+        if (! $policy || ! is_array($policy->rules) || $policy->rules === []) {
+            $firstNight = 0.0;
+            foreach ($r->rooms as $rr) {
+                $firstNight += ((float) $rr->subtotal) / max(1, (int) $r->nights);
+            }
+
+            return round(max(0.0, min($firstNight, (float) $r->grand_total)), 2);
+        }
+
+        return $this->computeCancellationPenalty($r);
+    }
+
+    /** Public wrapper so night audit can release inventory for no-shows. */
+    public function releaseInventoryFor(Reservation $r): void
+    {
+        $this->releaseInventory($r);
+    }
+
+    /**
+     * Penalty percentage from the reservation's cancellation policy.
+     * Chooses the matching rule (highest days_before <= days remaining).
+     */
+    public function computeCancellationPenalty(Reservation $r): float
+    {
+        $daysBefore = now()->startOfDay()->diffInDays(Carbon::parse($r->check_in)->startOfDay(), false);
+
+        $policy = $this->resolvePolicy($r);
 
         if (! $policy || ! is_array($policy->rules) || $policy->rules === []) {
             return 0.0;

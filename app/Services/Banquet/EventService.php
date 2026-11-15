@@ -12,6 +12,18 @@ class EventService
     public function create(array $data): Event
     {
         return DB::transaction(function () use ($data) {
+            // HH-FIX: tolak double-booking venue (ruang + tanggal + jam tumpang tindih).
+            if (! empty($data['function_room_id']) && ! empty($data['event_date']) && ! empty($data['start_time']) && ! empty($data['end_time'])) {
+                $clash = Event::where('function_room_id', $data['function_room_id'])
+                    ->whereDate('event_date', $data['event_date'])
+                    ->whereNotIn('status', ['cancelled'])
+                    ->where('start_time', '<', $data['end_time'])
+                    ->where('end_time', '>', $data['start_time'])
+                    ->exists();
+                if ($clash) {
+                    throw new \RuntimeException('Ruangan sudah dibooking pada tanggal dan jam tersebut.');
+                }
+            }
             $event = Event::create($data + [
                 'event_no' => 'EVT-'.now()->format('Ym').'-'.Str::upper(Str::random(5)),
                 'status' => 'inquiry',
@@ -24,12 +36,14 @@ class EventService
 
     public function addMenuItem(Event $event, array $item): EventMenuItem
     {
+        // HH-FIX: terima 'quantity' (API) maupun 'qty' (panel) demi kompatibilitas.
+        $qty = (int) ($item['qty'] ?? $item['quantity'] ?? 0);
         $line = EventMenuItem::create([
             'event_id' => $event->id,
             'name' => $item['name'],
-            'qty' => $item['qty'],
+            'qty' => $qty,
             'unit_price' => $item['unit_price'],
-            'subtotal' => $item['qty'] * $item['unit_price'],
+            'subtotal' => $qty * $item['unit_price'],
         ]);
         $this->recalculateTotal($event->fresh());
 

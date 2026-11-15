@@ -11,6 +11,7 @@ use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\Fo\PricingService;
+use App\Services\Fo\ReservationService as FoReservationService;
 use Illuminate\Support\Facades\DB;
 
 class NightAuditService
@@ -19,6 +20,7 @@ class NightAuditService
         protected JournalPoster $journal,
         protected Pb1Calculator $pb1,
         protected PricingService $pricing,
+        protected FoReservationService $reservations,
     ) {}
 
     /**
@@ -135,11 +137,46 @@ class NightAuditService
             $audit->update(['status' => 'running', 'started_at' => now()]);
 
             try {
-                // 1. No-show: reservasi confirmed yang check_in nya hari ini dan belum check-in
-                Reservation::where('property_id', $property->id)
+                // 1. No-show: reservasi confirmed yang check_in nya hari ini dan belum check-in.
+                // Penalti kebijakan (atau first-night default) diposting ke folio
+                // agar outstanding benar, kamar dibebaskan, inventaris dilepas.
+                $noShows = Reservation::where('property_id', $property->id)
                     ->where('status', 'confirmed')
                     ->whereDate('check_in', $auditDate)
-                    ->update(['status' => 'no_show', 'cancelled_at' => now(), 'cancellation_reason' => 'auto: no-show at night audit']);
+                    ->lockForUpdate()
+                    ->get();
+                $noShowCount = 0;
+                foreach ($noShows as $ns) {
+                    $penalty = $this->reservations->computeNoShowPenalty($ns);
+                    $ns->update([
+                        'status' => 'no_show',
+                        'cancelled_at' => now(),
+                        'cancellation_reason' => 'auto: no-show at night audit',
+                        'cancellation_penalty' => $penalty,
+                    ]);
+                    $folio = $ns->folios()->where('status', 'open')->first();
+                    if ($folio && $penalty > 0) {
+                        $folio->charges()->create([
+                            'property_id' => $property->id,
+                            'charge_date' => $auditDate,
+                            'description' => 'No-show penalty',
+                            'category' => 'other',
+                            'qty' => 1,
+                            'unit_price' => $penalty,
+                            'amount' => $penalty,
+                            'source_type' => 'cancellation',
+                            'source_ref' => $ns->ref,
+                        ]);
+                        $folio->recalculate();
+                    }
+                    foreach ($ns->rooms as $rr) {
+                        if ($rr->room_id) {
+                            Room::whereKey($rr->room_id)->update(['fo_status' => 'vacant', 'hk_status' => 'dirty']);
+                        }
+                    }
+                    $this->reservations->releaseInventoryFor($ns);
+                    $noShowCount++;
+                }
 
                 // 2. Auto-post room charge ke folio per malam untuk in-house.
                 // Skip reservations whose full-stay charges were already posted
@@ -222,7 +259,42 @@ class NightAuditService
                     'room_revenue_gross' => $totalRoomRev,
                     'service_charge' => $totalService,
                     'pb1' => $totalPb1,
+                    'no_show_count' => $noShowCount ?? 0,
                 ];
+
+                // 3b. Departures: checked-in dengan check_out <= tanggal audit.
+                // Hanya yang lunas (saldo <= 0) yang ditutup otomatis; sisanya
+                // tetap open sebagai piutang dan dilaporkan.
+                $departures = Reservation::where('property_id', $property->id)
+                    ->where('status', 'checked_in')
+                    ->whereDate('check_out', '<=', $auditDate)
+                    ->lockForUpdate()
+                    ->get();
+                $departed = 0;
+                $departuresPending = 0;
+                foreach ($departures as $dep) {
+                    $folio = $dep->folios()->where('status', 'open')->first();
+                    if ($folio) {
+                        $folio->recalculate();
+                    }
+                    $balance = $folio ? (float) $folio->fresh()->balance : 0.0;
+                    if ($folio && $balance > 0.009) {
+                        $departuresPending++;
+                        continue; // berutang — operator menyelesaikan manual
+                    }
+                    if ($folio) {
+                        $folio->update(['status' => 'closed', 'closed_at' => now()]);
+                    }
+                    $dep->update(['status' => 'checked_out', 'checked_out_at' => now()]);
+                    foreach ($dep->rooms as $rr) {
+                        if ($rr->room_id) {
+                            Room::whereKey($rr->room_id)->update(['fo_status' => 'vacant', 'hk_status' => 'dirty']);
+                        }
+                    }
+                    $departed++;
+                }
+                $summary['departures_auto_closed'] = $departed;
+                $summary['departures_pending'] = $departuresPending;
 
                 // 4. Post aggregate journal: DR Piutang Tamu / CR Pendapatan Kamar + Service + PB1
                 if ($totalRoomRev > 0) {

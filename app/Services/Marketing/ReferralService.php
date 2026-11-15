@@ -31,6 +31,18 @@ class ReferralService
             return null;
         }
 
+        // HH-FIX: tolak redeem ganda kode yang sama oleh tamu yang sama.
+        // Cek uses_limit kode terlebih dahulu.
+        if ($refCode->uses_limit !== null && $refCode->total_referrals >= $refCode->uses_limit) {
+            return null;
+        }
+        $existing = Referral::where('referral_code_id', $refCode->id)
+            ->where('referred_guest_id', $referredGuest->id)
+            ->first();
+        if ($existing) {
+            return null; // tamu yang sama sudah memakai kode ini
+        }
+
         return Referral::create([
             'property_id' => $refCode->property_id,
             'referrer_guest_id' => $refCode->owner_guest_id,
@@ -43,6 +55,10 @@ class ReferralService
 
     public function completeReferral(Referral $referral, float $rewardAmount = 50000): void
     {
+        // HH-FIX: idempoten — penyelesaian ganda tidak menggandakan statistik.
+        if ($referral->status === 'completed') {
+            return;
+        }
         $referral->update([
             'status' => 'completed',
             'reward_amount' => $rewardAmount,

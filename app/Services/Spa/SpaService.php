@@ -20,6 +20,22 @@ class SpaService
             $start = Carbon::parse($data['start_at']);
             $end = $start->copy()->addMinutes($treatment->duration_minutes);
 
+            // HH-FIX: cegah double-booking therapist/cabin yang tumpang tindih.
+            foreach (['therapist_id', 'cabin_id'] as $col) {
+                if (empty($data[$col])) {
+                    continue;
+                }
+                $clash = SpaAppointment::where('property_id', $treatment->property_id)
+                    ->where($col, $data[$col])
+                    ->whereIn('status', ['booked', 'in_progress'])
+                    ->where('start_at', '<', $end)
+                    ->where('end_at', '>', $start)
+                    ->exists();
+                if ($clash) {
+                    throw new \RuntimeException('Slot sudah terisi untuk '.str_replace('_id', '', $col).' pada jam tersebut.');
+                }
+            }
+
             return SpaAppointment::create([
                 'property_id' => $treatment->property_id,
                 'treatment_id' => $treatment->id,
@@ -35,6 +51,14 @@ class SpaService
                 'notes' => $data['notes'] ?? null,
             ]);
         });
+    }
+
+    public function cancel(SpaAppointment $a): void
+    {
+        if (in_array($a->status, ['completed', 'cancelled'], true)) {
+            return;
+        }
+        $a->update(['status' => 'cancelled']);
     }
 
     public function complete(SpaAppointment $a): void

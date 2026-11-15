@@ -13,7 +13,7 @@ class KidsClubService
     {
         return KidsActivity::where('property_id', $propertyId)
             ->where('is_active', true)
-            ->withCount(['bookings' => fn ($q) => $q->where('booking_date', today()->toDateString())
+            ->withCount(['bookings' => fn ($q) => $q->whereDate('booking_date', today()->toDateString())
                 ->where('status', '!=', 'cancelled'),
             ])
             ->orderBy('name')
@@ -23,7 +23,8 @@ class KidsClubService
     public function checkAvailability(KidsActivity $activity, string $date): array
     {
         $booked = $activity->bookings()
-            ->where('booking_date', $date)
+            // HH-FIX: whereDate agar cocok di sqlite maupun MySQL.
+            ->whereDate('booking_date', $date)
             ->where('status', '!=', 'cancelled')
             ->count();
 
@@ -42,6 +43,15 @@ class KidsClubService
 
             if (! $avail['available']) {
                 throw new \RuntimeException('Aktivitas sudah penuh untuk tanggal tersebut.');
+            }
+
+            // HH-FIX: tolak usia di luar rentang aktivitas.
+            $age = (int) ($data['child_age'] ?? 0);
+            if ($activity->age_min !== null && $age < (int) $activity->age_min) {
+                throw new \RuntimeException("Usia minimum aktivitas ini {$activity->age_min} tahun.");
+            }
+            if ($activity->age_max !== null && $age > (int) $activity->age_max) {
+                throw new \RuntimeException("Usia maksimum aktivitas ini {$activity->age_max} tahun.");
             }
 
             return KidsBooking::create([
