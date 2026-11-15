@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite sqlite: **254 passed / 0 failed (723 assertions)**.
+Branch `audit/phase1-inventory`, suite sqlite: **258 passed / 0 failed (741 assertions)**.
 MySQL 8.4 (`hotel_test`): **244 passed, 6 failed — semuanya `AdminPanelTest` yang hardcode `database.default => sqlite` (desain test lama, bukan regresi; lolos di sqlite)**.
 
 | Domain | Status | Bukti |
@@ -23,6 +23,8 @@ MySQL 8.4 (`hotel_test`): **244 passed, 6 failed — semuanya `AdminPanelTest` y
 | Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | ✅ weather + upsell + packaging tested (Package cast fix) | WeatherPricingTest, UpsellEngineTest, DynamicPackagingTest, DemandForecasterTest; sisanya follow-up |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional; minibar tested | PayrollServiceTest, HrTest, ReportTest, MinibarCheckoutTest |
+| HK auto-assign | ✅ tested (assignee→user fix + default_floor) | HkAutoAssignTest |
+| Rate shopper/scraper | ✅ tested (namespace PSR-4 fix) | RateScraperTest |
 | Owner portal | ✅ tested (summary/distribution/P&L; kolom hantu fixed) | OwnerAndAiRevenueTest |
 | ARI sync | ✅ failure-path tested (log failed + channel status) | AriSyncServiceTest |
 | Owner distribution | ✅ eksekusi idempoten tested | OwnerDistributionTest |

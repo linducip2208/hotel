@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Rms;
 
 use App\Models\Rate;
 use App\Models\RateScraperAlert;

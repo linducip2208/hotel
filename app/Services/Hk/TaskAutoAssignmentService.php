@@ -76,15 +76,18 @@ class TaskAutoAssignmentService
         $attendants = Employee::where('property_id', $property->id)
             ->where('department', 'housekeeping')
             ->where('is_active', true)
+            ->whereNotNull('user_id')
             ->get();
 
         if ($tasks->isEmpty() || $attendants->isEmpty()) {
             return ['assigned' => 0, 'total' => $tasks->count()];
         }
 
+        // HH-FIX: hk_tasks.assignee_id FK ke users — simpan user_id karyawan,
+        // bukan employee id (sebelumnya menunjuk user yang salah / FK violation).
         $workload = [];
         foreach ($attendants as $attendant) {
-            $workload[$attendant->id] = HkTask::where('assignee_id', $attendant->id)
+            $workload[$attendant->user_id] = HkTask::where('assignee_id', $attendant->user_id)
                 ->whereIn('status', ['pending', 'in_progress', 'assigned'])
                 ->count();
         }
@@ -93,23 +96,24 @@ class TaskAutoAssignmentService
         foreach ($tasks as $task) {
             $taskFloor = $task->room->floor ?? 0;
 
-            $bestAttendant = null;
+            $bestUserId = null;
             $bestScore = PHP_INT_MAX;
 
             foreach ($attendants as $attendant) {
+                $uid = $attendant->user_id;
                 $attendantFloor = $attendant->default_floor ?? 0;
                 $floorBonus = ($taskFloor === $attendantFloor) ? -2 : 0;
-                $score = $workload[$attendant->id] + $floorBonus;
+                $score = $workload[$uid] + $floorBonus;
 
                 if ($score < $bestScore) {
                     $bestScore = $score;
-                    $bestAttendant = $attendant->id;
+                    $bestUserId = $uid;
                 }
             }
 
-            if ($bestAttendant) {
-                $task->update(['assignee_id' => $bestAttendant, 'status' => 'assigned']);
-                $workload[$bestAttendant]++;
+            if ($bestUserId) {
+                $task->update(['assignee_id' => $bestUserId, 'status' => 'assigned']);
+                $workload[$bestUserId]++;
                 $assigned++;
             }
         }
