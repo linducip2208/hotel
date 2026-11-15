@@ -29,7 +29,10 @@ class QrMenuController extends Controller
             ->where('outlet_id', $outletId)
             ->where('is_available', true)
             ->where('is_active', true)
-            ->orderBy('display_order')
+            // HH-FIX: pos_menu_items tidak punya kolom display_order
+            // (500 di MySQL) — urut per kategori + nama.
+            ->orderBy('category_id')
+            ->orderBy('name')
             ->get();
 
         $groupedItems = [];
@@ -70,8 +73,11 @@ class QrMenuController extends Controller
 
             $subtotal = 0;
             foreach ($data['items'] as $i) {
+                // HH-FIX: samakan dengan show() — item tidak tersedia
+                // (is_available=false) tidak bisa dipesan walau masih aktif.
                 $menu = PosMenuItem::where('outlet_id', $outlet->id)
                     ->where('is_active', true)
+                    ->where('is_available', true)
                     ->findOrFail($i['menu_id']);
 
                 $lineSubtotal = $menu->price * $i['qty'];

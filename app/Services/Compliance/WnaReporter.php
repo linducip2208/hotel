@@ -12,7 +12,11 @@ class WnaReporter
     public function captureFromReservation(Reservation $reservation): void
     {
         $guest = $reservation->primaryGuest;
-        if (! $guest || $guest->country === 'ID' || $guest->id_type !== 'passport') {
+        // HH-FIX: patokan kebangsaan (nationality, fallback country); KITAS
+        // ikut tercatat sebagai WNA. Guard null agar job/export tidak fatal.
+        $nationality = $guest?->nationality ?: $guest?->country;
+        if (! $guest || ! $guest->id_number || $nationality === 'ID'
+            || ! in_array($guest->id_type, ['passport', 'kitas'], true)) {
             return;
         }
 
@@ -23,7 +27,7 @@ class WnaReporter
                 'check_in_date' => $reservation->check_in,
                 'check_out_date' => $reservation->check_out,
                 'passport_no' => $guest->id_number,
-                'nationality' => $guest->nationality ?? $guest->country,
+                'nationality' => $nationality,
                 'passport_expires_at' => $guest->id_expires_at,
             ]
         );
@@ -40,9 +44,11 @@ class WnaReporter
         $out = ['passport_no,nationality,name,check_in,check_out,property'];
         foreach ($rows as $r) {
             $g = $r->guest;
+            // HH-FIX: guest bisa soft-deleted — jangan fatal.
+            $name = $g ? trim(($g->first_name ?? '').' '.($g->last_name ?? '')) : '-';
             $out[] = sprintf('%s,%s,"%s",%s,%s,"%s"',
                 $r->passport_no, $r->nationality,
-                trim($g->first_name.' '.$g->last_name),
+                $name,
                 $r->check_in_date->toDateString(), $r->check_out_date->toDateString(),
                 $property->name
             );

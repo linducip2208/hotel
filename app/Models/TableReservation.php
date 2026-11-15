@@ -13,8 +13,9 @@ class TableReservation extends Model
 
     protected $casts = [
         'reservation_date' => 'date',
-        'start_time' => 'datetime',
-        'end_time' => 'datetime',
+        // HH-FIX: start/end adalah kolom TIME — cast datetime menyimpan
+        // tanggal-hari-ini sehingga perbandingan lintas tanggal rusak.
+        // Bandingkan sebagai string jam (H:i:s) di service.
     ];
 
     public function property()

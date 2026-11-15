@@ -36,12 +36,18 @@ class IncidentService
 
     public function resolve(IncidentReport $report, array $data): IncidentReport
     {
+        // HH-FIX: guard transisi — laporan yang sudah closed/resolved tidak
+        // bisa di-resolve ulang; eksplisit dengan tanda kurung.
+        if (in_array($report->status, ['closed', 'resolved'], true)) {
+            return $report;
+        }
         $report->update([
-            'status' => $data['close_permanently'] ?? false ? 'closed' : 'resolved',
-            'resolution' => $data['resolution'],
-            'resolved_by_user_id' => auth()->id(),
+            'status' => ($data['close_permanently'] ?? false) ? 'closed' : 'resolved',
+            'resolution' => $data['resolution'] ?? null,
+            'resolved_by_user_id' => $data['resolved_by_user_id'] ?? auth()->id(),
             'resolved_at' => now(),
         ]);
+        $this->notifyManagement($report->fresh());
 
         return $report->fresh();
     }
@@ -102,8 +108,16 @@ class IncidentService
 
     public function notifyManagement(IncidentReport $report): void
     {
+        // HH: dicatat sebagai followup prioritas + log agar tidak hilang diam-diam;
+        // integrasi notifikasi (WA/email) mengikuti kanal yang dikonfigurasi.
         if (in_array($report->severity, ['high', 'critical'])) {
-            // Notification integration placeholder
+            $report->followups()->firstOrCreate(
+                ['action' => 'AUTO: eskalasi ke manajemen ('.$report->severity.')'],
+                ['property_id' => $report->property_id]
+            );
+            \Illuminate\Support\Facades\Log::warning('Incident escalated to management', [
+                'report' => $report->report_number, 'severity' => $report->severity,
+            ]);
         }
     }
 }

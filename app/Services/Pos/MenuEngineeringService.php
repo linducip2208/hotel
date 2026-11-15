@@ -19,13 +19,16 @@ class MenuEngineeringService
             ->with('ingredients')
             ->get();
 
+        // HH-FIX: agregasi per-resep (hindari keyBy yang menimpa) + cocokkan
+        // overlap periode (bukan hanya period_start).
         $performances = MenuPerformance::where('property_id', $property->id)
-            ->whereBetween('period_start', [$start, $end])
+            ->where('period_start', '<=', $end->toDateString())
+            ->where('period_end', '>=', $start->toDateString())
             ->get()
-            ->keyBy('menu_recipe_id');
+            ->groupBy('menu_recipe_id');
 
-        $totalUnitsSold = $performances->sum('units_sold');
-        $totalRevenue = $performances->sum('total_revenue');
+        $totalUnitsSold = $performances->flatten()->sum('units_sold');
+        $totalRevenue = $performances->flatten()->sum('total_revenue');
 
         $avgMargin = $recipes->isNotEmpty()
             ? $recipes->avg(fn ($r) => $r->selling_price > 0 ? round((($r->selling_price - $r->food_cost) / $r->selling_price) * 100, 2) : 0)
@@ -37,12 +40,18 @@ class MenuEngineeringService
 
         $results = [];
         foreach ($recipes as $recipe) {
-            $perf = $performances->get($recipe->id);
+            $perfs = $performances->get($recipe->id, collect());
+            $perf = [
+                'units_sold' => $perfs->sum('units_sold'),
+                'total_revenue' => $perfs->sum('total_revenue'),
+                'total_cost' => $perfs->sum('total_cost'),
+                'gross_profit' => $perfs->sum('gross_profit'),
+            ];
             $margin = $recipe->selling_price > 0
                 ? round((($recipe->selling_price - $recipe->food_cost) / $recipe->selling_price) * 100, 2)
                 : 0;
-            $popularity = $totalUnitsSold > 0 && $perf
-                ? round(($perf->units_sold / max($totalUnitsSold, 1)) * 100, 2)
+            $popularity = $totalUnitsSold > 0 && $perf['units_sold']
+                ? round(($perf['units_sold'] / max($totalUnitsSold, 1)) * 100, 2)
                 : 0;
 
             $quadrant = $this->getQuadrant($margin, $popularity, $avgMargin, $avgPopularity);
@@ -54,10 +63,10 @@ class MenuEngineeringService
                 'margin' => $margin,
                 'popularity' => $popularity,
                 'quadrant' => $quadrant,
-                'units_sold' => $perf->units_sold ?? 0,
-                'total_revenue' => $perf->total_revenue ?? 0,
-                'total_cost' => $perf->total_cost ?? 0,
-                'gross_profit' => $perf->gross_profit ?? ($recipe->gross_profit),
+                'units_sold' => $perf['units_sold'],
+                'total_revenue' => $perf['total_revenue'],
+                'total_cost' => $perf['total_cost'],
+                'gross_profit' => $perf['gross_profit'],
             ];
         }
 
@@ -69,6 +78,7 @@ class MenuEngineeringService
             'dogs' => array_values(array_filter($results, fn ($r) => $r['quadrant'] === 'dog')),
             'avg_margin' => $avgMargin,
             'avg_popularity' => $avgPopularity,
+            'total_revenue' => $totalRevenue,
         ];
     }
 
@@ -97,26 +107,24 @@ class MenuEngineeringService
 
         $recipes = MenuRecipe::where('property_id', $property->id)->get();
 
+        // HH-FIX: satu pass agregat (hindari N+1 query per resep).
+        $unitsByMenu = PosOrderItem::whereHas('order', fn ($q) => $q->where('property_id', $property->id)
+            ->whereBetween('created_at', [$start, $end])
+            ->where('status', 'settled'))
+            ->selectRaw('menu_item_id, SUM(quantity) as units')
+            ->groupBy('menu_item_id')
+            ->pluck('units', 'menu_item_id');
+
         $totalUnits = 0;
+        $unitsByRecipe = [];
         foreach ($recipes as $recipe) {
-            $unitsSold = $recipe->menuItem
-                ? PosOrderItem::whereHas('order', fn ($q) => $q->where('property_id', $property->id)
-                    ->whereBetween('created_at', [$start, $end])
-                    ->where('status', 'settled'))
-                    ->where('menu_item_id', $recipe->menu_item_id)
-                    ->sum('quantity')
-                : 0;
-            $totalUnits += $unitsSold;
+            $units = $recipe->menu_item_id ? (int) ($unitsByMenu[$recipe->menu_item_id] ?? 0) : 0;
+            $unitsByRecipe[$recipe->id] = $units;
+            $totalUnits += $units;
         }
 
         foreach ($recipes as $recipe) {
-            $unitsSold = $recipe->menuItem
-                ? PosOrderItem::whereHas('order', fn ($q) => $q->where('property_id', $property->id)
-                    ->whereBetween('created_at', [$start, $end])
-                    ->where('status', 'settled'))
-                    ->where('menu_item_id', $recipe->menu_item_id)
-                    ->sum('quantity')
-                : 0;
+            $unitsSold = $unitsByRecipe[$recipe->id];
 
             $totalRevenue = $unitsSold * $recipe->selling_price;
             $totalCost = $unitsSold * $recipe->food_cost;

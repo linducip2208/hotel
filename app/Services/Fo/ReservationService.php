@@ -358,6 +358,16 @@ class ReservationService
             $r->checked_in_at = now();
             $r->save();
 
+            // Kepatuhan imigrasi: catat WNA saat check-in (best-effort,
+            // tidak boleh menggagalkan check-in).
+            try {
+                app(\App\Services\Compliance\WnaReporter::class)->captureFromReservation($r->fresh());
+            } catch (\Exception $e) {
+                Log::warning('WNA capture failed on check-in', [
+                    'reservation_id' => $r->id, 'error' => $e->getMessage(),
+                ]);
+            }
+
             foreach ($r->rooms as $rr) {
                 if ($rr->room_id) {
                     $rr->update(['status' => 'occupied']);

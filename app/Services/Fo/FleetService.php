@@ -65,6 +65,20 @@ class FleetService
 
     public function scheduleTrip(Property $property, array $data): FleetTrip
     {
+        // HH-FIX: tolak trip tumpang tindih untuk kendaraan yang sama.
+        if (! empty($data['vehicle_id']) && ! empty($data['scheduled_at'])) {
+            $start = \Carbon\Carbon::parse($data['scheduled_at']);
+            $clash = FleetTrip::where('property_id', $property->id)
+                ->where('vehicle_id', $data['vehicle_id'])
+                ->whereIn('status', ['scheduled', 'in_progress'])
+                ->where('scheduled_at', '>=', $start->copy()->subHours(4)->toDateTimeString())
+                ->where('scheduled_at', '<=', $start->copy()->addHours(4)->toDateTimeString())
+                ->exists();
+            if ($clash) {
+                throw new \RuntimeException('Kendaraan sudah terjadwal.');
+            }
+        }
+
         $trip = FleetTrip::create([
             'property_id' => $property->id,
             'vehicle_id' => $data['vehicle_id'] ?? null,

@@ -21,11 +21,16 @@ class TableReservationService
 
         $tables = $query->get();
 
+        $slotStart = Carbon::parse("$date $startTime")->format('H:i:s');
+        $slotEnd = Carbon::parse("$date $startTime")->addMinutes(90)->format('H:i:s');
+
+        // HH-FIX: bandingkan string jam (kolom TIME) + whereDate agar cocok
+        // di sqlite maupun MySQL untuk tanggal berapa pun.
         $occupiedTableIds = TableReservation::where('property_id', $property->id)
-            ->where('reservation_date', $date)
+            ->whereDate('reservation_date', $date)
             ->whereIn('status', ['confirmed', 'seated'])
-            ->where('start_time', '<', Carbon::parse("$date $startTime")->addMinutes(90))
-            ->where('end_time', '>', Carbon::parse("$date $startTime"))
+            ->where('start_time', '<', $slotEnd)
+            ->where('end_time', '>', $slotStart)
             ->pluck('restaurant_table_id')
             ->toArray();
 
@@ -34,9 +39,22 @@ class TableReservationService
 
     public function reserve(Property $property, array $data): TableReservation
     {
+        $startTime = Carbon::parse("{$data['reservation_date']} {$data['start_time']}")->format('H:i:s');
         $endTime = Carbon::parse("{$data['reservation_date']} {$data['start_time']}")
             ->addMinutes($data['duration_minutes'] ?? 90)
             ->format('H:i:s');
+
+        // HH-FIX: tolak double-booking meja yang tumpang tindih.
+        $clash = TableReservation::where('property_id', $property->id)
+            ->where('restaurant_table_id', $data['restaurant_table_id'])
+            ->whereDate('reservation_date', $data['reservation_date'])
+            ->whereIn('status', ['confirmed', 'seated'])
+            ->where('start_time', '<', $endTime)
+            ->where('end_time', '>', $startTime)
+            ->exists();
+        if ($clash) {
+            throw new \RuntimeException('Meja sudah dibooking pada rentang waktu tersebut.');
+        }
 
         return TableReservation::create([
             'property_id' => $property->id,
@@ -47,7 +65,7 @@ class TableReservationService
             'guest_phone' => $data['guest_phone'] ?? null,
             'party_size' => $data['party_size'],
             'reservation_date' => $data['reservation_date'],
-            'start_time' => $data['start_time'],
+            'start_time' => $startTime,
             'end_time' => $endTime,
             'duration_minutes' => $data['duration_minutes'] ?? 90,
             'status' => 'confirmed',
@@ -100,7 +118,7 @@ class TableReservationService
         $tables = $query->orderBy('section')->orderBy('table_number')->get();
 
         $activeReservations = TableReservation::where('property_id', $property->id)
-            ->where('reservation_date', $date)
+            ->whereDate('reservation_date', $date)
             ->whereIn('status', ['confirmed', 'seated'])
             ->with('guest')
             ->get()

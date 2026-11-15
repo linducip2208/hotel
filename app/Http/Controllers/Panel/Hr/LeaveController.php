@@ -66,6 +66,20 @@ final class LeaveController extends Controller
             return back()->with('error', 'Leave request is not pending.');
         }
 
+        // HH-FIX: tolak approve yang melebihi sisa jatah (anti-overdraw).
+        $year = (int) $leave->start_date->format('Y');
+        $balance = LeaveBalance::firstOrCreate(
+            ['property_id' => app('current_property')->id, 'employee_id' => $leave->employee_id, 'year' => $year],
+            ['total_annual' => 12, 'used_annual' => 0, 'total_sick' => 12, 'used_sick' => 0]
+        );
+
+        if ($leave->type === 'annual' && $balance->used_annual + $leave->total_days > $balance->total_annual) {
+            return back()->with('error', 'Sisa cuti tahunan tidak mencukupi.');
+        }
+        if ($leave->type === 'sick' && $balance->used_sick + $leave->total_days > $balance->total_sick) {
+            return back()->with('error', 'Sisa cuti sakit tidak mencukupi.');
+        }
+
         $leave->update([
             'status' => 'approved',
             'approved_by' => $request->user()?->id,
@@ -74,12 +88,6 @@ final class LeaveController extends Controller
         ]);
 
         // Update leave balance
-        $year = (int) $leave->start_date->format('Y');
-        $balance = LeaveBalance::firstOrCreate(
-            ['property_id' => app('current_property')->id, 'employee_id' => $leave->employee_id, 'year' => $year],
-            ['total_annual' => 12, 'used_annual' => 0, 'total_sick' => 12, 'used_sick' => 0]
-        );
-
         if ($leave->type === 'annual') {
             $balance->increment('used_annual', $leave->total_days);
         } elseif ($leave->type === 'sick') {
@@ -109,6 +117,22 @@ final class LeaveController extends Controller
     public function destroy(int $id)
     {
         $leave = LeaveRequest::where('property_id', app('current_property')->id)->findOrFail($id);
+
+        // HH-FIX: hapus cuti yang sudah approve harus mengembalikan jatah.
+        if ($leave->status === 'approved') {
+            $year = (int) $leave->start_date->format('Y');
+            $balance = LeaveBalance::where([
+                'property_id' => app('current_property')->id,
+                'employee_id' => $leave->employee_id, 'year' => $year,
+            ])->first();
+            if ($balance) {
+                if ($leave->type === 'annual') {
+                    $balance->decrement('used_annual', min($leave->total_days, $balance->used_annual));
+                } elseif ($leave->type === 'sick') {
+                    $balance->decrement('used_sick', min($leave->total_days, $balance->used_sick));
+                }
+            }
+        }
         $leave->delete();
 
         return back()->with('success', 'Leave request deleted.');

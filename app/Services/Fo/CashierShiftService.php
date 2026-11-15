@@ -12,10 +12,16 @@ class CashierShiftService
     public function open(User $cashier, float $openingFloat = 0): CashierShift
     {
         return DB::transaction(function () use ($cashier, $openingFloat) {
-            // Close any stale open shift untuk cashier ini
-            CashierShift::where('cashier_id', $cashier->id)
+            // HH-FIX: tolak shift ganda — sebelumnya shift lama diam-diam
+            // di-auto-close sehingga selisih kas bisa hilang tanpa jejak.
+            // Penutupan paksa hanya via forceClose() eksplisit (admin).
+            $existing = CashierShift::where('cashier_id', $cashier->id)
                 ->whereNull('closed_at')
-                ->each(fn ($s) => $this->forceClose($s));
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                throw new \RuntimeException('Kasir masih memiliki shift terbuka. Tutup dulu sebelum membuka yang baru.');
+            }
 
             return CashierShift::create([
                 'property_id' => $cashier->property_id ?? app('current_property')?->id,

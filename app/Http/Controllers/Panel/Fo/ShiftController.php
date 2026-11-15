@@ -42,7 +42,10 @@ class ShiftController extends Controller
 
     public function show(int $id)
     {
-        $shift = CashierShift::with('cashier', 'payments')->findOrFail($id);
+        // HH-FIX: batasi ke properti aktif (seperti index/close) — sebelumnya
+        // shift properti lain bisa dibuka via ID (IDOR).
+        $shift = CashierShift::where('property_id', app('current_property')->id)
+            ->with('cashier', 'payments')->findOrFail($id);
 
         return view('panel.fo.shifts.show', compact('shift'));
     }
