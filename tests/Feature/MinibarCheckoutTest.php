@@ -55,5 +55,5 @@ it('auto-charges only unrecorded shortfall exactly once on checkout', function (
 
     // Checkout kedua tidak menagih lagi.
     expect($this->svc->autoChargeOnCheckout($this->reservation->id, $this->room->id, $this->user->id))->toHaveCount(0);
-    expect(MinibarConsumption::sum('qty'))->toBe(2);
+    expect((float) MinibarConsumption::sum('qty'))->toBe(2.0);
 });

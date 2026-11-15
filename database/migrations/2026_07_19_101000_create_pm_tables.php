@@ -18,7 +18,9 @@ return new class extends Migration
             $t->date('last_done_at')->nullable();
             $t->date('next_due_at')->nullable();
             $t->text('checklist')->nullable();
-            $t->foreignId('assigned_vendor_id')->nullable()->constrained('vendors')->nullOnDelete();
+            // HH-FIX: FK ke vendors didefinisikan di migrasi vendors (101100)
+            // karena tabel vendors belum ada saat migrasi ini jalan di MySQL.
+            $t->foreignId('assigned_vendor_id')->nullable();
             $t->boolean('is_active')->default(true);
             $t->timestamps();
         });

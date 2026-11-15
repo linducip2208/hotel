@@ -1,6 +1,7 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite: **250 passed / 0 failed (711 assertions)**.
+Branch `audit/phase1-inventory`, suite sqlite: **250 passed / 0 failed (711 assertions)**.
+MySQL 8.4 (`hotel_test`): **244 passed, 6 failed — semuanya `AdminPanelTest` yang hardcode `database.default => sqlite` (desain test lama, bukan regresi; lolos di sqlite)**.
 
 | Domain | Status | Bukti |
 |---|---|---|

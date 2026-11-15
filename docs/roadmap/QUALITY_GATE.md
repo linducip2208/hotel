@@ -7,7 +7,7 @@ Target awal 95/kategori. Skor di bawah diukur dari bukti, bukan klaim.
 | Architecture | 82 | Laravel 11 vertical slices konsisten; Policies kosong (-), FormRequest+middleware menutup |
 | Feature completeness | 84 | TB/P&L/BS + period lock kini tested; AR/AP detail tetap follow-up |
 | Business logic | 87 | + oversell guard proven, overbooking portable, BS journal_date bug fixed |
-| Database integrity | 85 | + reservation_rooms range indexes |
+| Database integrity | 87 | migrasi fresh MySQL fixed (pm/vendors order), 2FA TEXT; MySQL suite 244/250 |
 | Security | 84 | P0 fixes + 8 test; sisa: license-spoof & mass-assignment audit |
 | Multi-tenancy | 78 | tenant gate diperketat + test; InitializeTenancy tanpa user-tenant map (model belum ada relasi) |
 | API quality | 80 | Sanctum, Idempotency-Key, HMAC webhook + tests; contract test belum menyeluruh |

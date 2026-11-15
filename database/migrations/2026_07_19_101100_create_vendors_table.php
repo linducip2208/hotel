@@ -36,6 +36,12 @@ return new class extends Migration
             $t->string('document_path')->nullable();
             $t->timestamps();
         });
+
+        // HH-FIX: FK pm_schedules.assigned_vendor_id dipindah ke sini karena
+        // tabel vendors belum ada saat migrasi pm_tables (101000) berjalan.
+        Schema::table('pm_schedules', function (Blueprint $t) {
+            $t->foreign('assigned_vendor_id')->references('id')->on('vendors')->nullOnDelete();
+        });
     }
 
     public function down(): void
