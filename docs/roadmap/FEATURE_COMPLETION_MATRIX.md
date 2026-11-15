@@ -1,6 +1,6 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite sqlite: **260 passed / 0 failed (751 assertions)**.
+Branch `audit/phase1-inventory`, suite sqlite: **263 passed / 0 failed (758 assertions)**.
 MySQL 8.4 (`hotel_test`): **244 passed, 6 failed — semuanya `AdminPanelTest` yang hardcode `database.default => sqlite` (desain test lama, bukan regresi; lolos di sqlite)**.
 
 | Domain | Status | Bukti |
@@ -24,6 +24,8 @@ MySQL 8.4 (`hotel_test`): **244 passed, 6 failed — semuanya `AdminPanelTest` y
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional; minibar tested | PayrollServiceTest, HrTest, ReportTest, MinibarCheckoutTest |
 | HK auto-assign | ✅ tested (assignee→user fix + default_floor) | HkAutoAssignTest |
+| Cancellation policy | ✅ tested (tiered penalty + no-policy) | CancellationAndGdsTest |
+| GDS ingest | ✅ dedup key tested | CancellationAndGdsTest |
 | Rate shopper/scraper | ✅ tested (namespace PSR-4 fix) | RateScraperTest |
 | Owner portal | ✅ tested (summary/distribution/P&L; kolom hantu fixed) | OwnerAndAiRevenueTest |
 | ARI sync | ✅ failure-path tested (log failed + channel status) | AriSyncServiceTest |
