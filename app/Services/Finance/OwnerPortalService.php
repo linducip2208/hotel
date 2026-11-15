@@ -88,6 +88,47 @@ class OwnerPortalService
         ];
     }
 
+    /**
+     * Persist distributions computed by calculateDistribution() as pending
+     * OwnerDistribution rows. Idempotent per property+period: existing pending
+     * rows for the period are reused, never duplicated.
+     *
+     * @return OwnerDistribution[]
+     */
+    public function recordDistribution(Property $property, string $period, ?int $createdByUserId = null): array
+    {
+        $calc = $this->calculateDistribution($property, $period);
+        $date = Carbon::parse($period);
+        $start = $date->copy()->startOfMonth()->toDateString();
+        $end = $date->copy()->endOfMonth()->toDateString();
+
+        $rows = [];
+        foreach ($calc['distributions'] as $d) {
+            // HH: whereDate agar cocok di sqlite maupun MySQL.
+            $existing = OwnerDistribution::where('property_id', $property->id)
+                ->where('owner_user_id', $d['owner_user_id'])
+                ->whereDate('period_start', $start)
+                ->whereDate('period_end', $end)
+                ->where('status', 'pending')
+                ->first();
+            $rows[] = $existing ?? OwnerDistribution::create([
+                'property_id' => $property->id,
+                'owner_user_id' => $d['owner_user_id'],
+                'period_start' => $start,
+                'period_end' => $end,
+                'status' => 'pending',
+                'total_revenue' => $calc['summary']['total_revenue'] ?? 0,
+                'total_expense' => $calc['summary']['total_expense'] ?? 0,
+                'net_profit' => $calc['summary']['nop'] ?? 0,
+                'distribution_amount' => $d['distribution_amount'],
+                'distribution_pct' => $d['ownership_pct'],
+                'created_by_user_id' => $createdByUserId,
+            ]);
+        }
+
+        return $rows;
+    }
+
     public function getOwnerDashboard(User $user, Property $property): array
     {
         $owner = PropertyOwner::where('property_id', $property->id)
