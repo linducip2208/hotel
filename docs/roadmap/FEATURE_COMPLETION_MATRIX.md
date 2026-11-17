@@ -2,7 +2,7 @@
 
 Branch `audit/phase1-inventory`, suite sqlite: **564 passed, 2 failed (PropertySwitch — middleware file milik agen concurrent, tidak boleh disentuh), 1 skipped, 2089 assertions**.
 Bank ide: **120.000 ide unik** (120 fitur × 1000, ID `HHX-*`) di `docs/roadmap/ideas/` (15 file per domain) + 1.200 ide format detail di `1200_DEVELOPMENT_IDEAS.md`.
-MySQL 8.4 (`hotel_test`): **525 passed, 8 failed (6 AdminPanel pra-ada + 2 PropertySwitch terblokir)**.
+MySQL 8.4 (`hotel_test`): **558 passed, 8 failed (6 AdminPanel pra-ada + 2 PropertySwitch terblokir)**.
 
 | Domain | Status | Bukti |
 |---|---|---|
