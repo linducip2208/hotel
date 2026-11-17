@@ -33,7 +33,7 @@ class GuestRequestController extends Controller
         $guest = auth('customer')->user();
 
         $data = $request->validate([
-            'type' => 'required|string|in:housekeeping,maintenance,extra_amenities,other',
+            'type' => 'required|string|in:housekeeping,maintenance,amenity,fnb,concierge,complaint,other',
             'description' => 'required|string|max:1000',
             'priority' => 'nullable|string|in:low,normal,high',
         ]);
@@ -45,17 +45,18 @@ class GuestRequestController extends Controller
             ->latest('check_in')
             ->first();
 
+        // HH-FIX: samakan dengan skema guest_requests (category/subject/open).
         GuestRequest::create([
             'property_id' => $guest->property_id,
             'reservation_id' => $activeStay?->id,
             'guest_id' => $guest->id,
-            'room_id' => $activeStay?->room_id,
-            'type' => $data['type'],
+            'room_id' => null,
+            'category' => $data['type'],
+            'subject' => mb_substr($data['description'], 0, 200),
             'description' => $data['description'],
             'priority' => $data['priority'] ?? 'normal',
-            'status' => 'pending',
+            'status' => 'open',
             'opened_at' => now(),
-            'source' => 'guest_app',
         ]);
 
         return back()->with('success', 'Permintaan berhasil dikirim.');

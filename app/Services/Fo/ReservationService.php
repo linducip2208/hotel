@@ -62,6 +62,10 @@ class ReservationService
                 if (! $promo) {
                     throw new ReservationValidationException('Kode promo tidak valid atau sudah kedaluwarsa.');
                 }
+                // HH-FIX: tolak kuota habis di muka (jangan diskon diam-diam 0).
+                if ($promo->usage_limit && $promo->usage_count >= $promo->usage_limit) {
+                    throw new ReservationValidationException('Kuota kode promo sudah habis.');
+                }
             }
 
             foreach ($payload['rooms'] as $roomIndex => $r) {
@@ -627,11 +631,14 @@ class ReservationService
 
             $conflict = ReservationRoom::where('room_id', $newRoomId)
                 ->where('id', '!=', $rr->id)
+                // HH-FIX: hanya tabrakan tanggal yang tumpang tindih yang memblokir.
+                ->whereDate('check_in', '<', Carbon::parse($rr->check_out)->toDateString())
+                ->whereDate('check_out', '>', Carbon::parse($rr->check_in)->toDateString())
                 ->whereHas('reservation', fn ($q) => $q->whereIn('status', ['checked_in', 'confirmed'])
                     ->where('property_id', $r->property_id))
                 ->exists();
             if ($conflict) {
-                throw new ReservationValidationException('Kamar tersebut sudah ditempati reservasi aktif lain.');
+                throw new ReservationValidationException('Kamar tersebut sudah ditempati reservasi aktif lain pada tanggal tersebut.');
             }
 
             $oldRoomId = $rr->room_id;

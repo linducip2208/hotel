@@ -86,10 +86,14 @@ class KdsController extends Controller
     public function startPreparing(int $id)
     {
         $order = PosOrder::where('property_id', app('current_property')->id)->findOrFail($id);
+        // HH-FIX: settled/cancelled tidak boleh dibuka kembali (anti double-settlement).
+        if (in_array($order->status, ['settled', 'cancelled'], true)) {
+            return response()->json(['message' => 'Order sudah final, tidak dapat diproses ulang.'], 422);
+        }
         $order->update(['status' => 'preparing']);
 
-        // Mark all items as sent to kitchen
-        $order->items()->update([
+        // Mark non-void items as sent to kitchen (void items dikecualikan).
+        $order->items()->where('is_void', false)->update([
             'sent_to_kitchen' => true,
             'sent_at' => now(),
         ]);
@@ -100,6 +104,9 @@ class KdsController extends Controller
     public function markReady(int $id)
     {
         $order = PosOrder::where('property_id', app('current_property')->id)->findOrFail($id);
+        if ($order->status === 'settled') {
+            return response()->json(['message' => 'Order sudah settled.'], 422);
+        }
         $order->update(['status' => 'served']);
 
         return response()->json(['ok' => true]);
@@ -108,6 +115,9 @@ class KdsController extends Controller
     public function recall(int $id)
     {
         $order = PosOrder::where('property_id', app('current_property')->id)->findOrFail($id);
+        if ($order->status === 'settled') {
+            return response()->json(['message' => 'Order sudah settled.'], 422);
+        }
         $order->update(['status' => 'preparing']);
 
         return response()->json(['ok' => true]);

@@ -52,9 +52,10 @@ class LostFoundItem extends Model
 
     public function isExpired(): bool
     {
+        // HH-FIX: copy() agar tidak memutasi atribut model in-place.
         return $this->status === 'found'
             && $this->found_at
-            && $this->found_at->addDays($this->disposal_days)->isPast();
+            && $this->found_at->copy()->addDays((int) ($this->disposal_days ?? 30))->isPast();
     }
 
     public function statusLabel(): string

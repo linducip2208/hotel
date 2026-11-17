@@ -81,13 +81,13 @@ class LaundryStockController extends Controller
 
     public function returnUniform(Request $request, int $id)
     {
-        $request->validate([
+        $data = $request->validate([
             'condition' => 'required|in:baik,rusak,perlu_ganti',
         ]);
 
         $propertyId = app('current_property')->id;
         $assignment = UniformAssignment::where('property_id', $propertyId)->findOrFail($id);
-        $this->service->returnUniform($assignment->id);
+        $this->service->returnUniform($assignment->id, $data['condition'], $propertyId);
 
         return back()->with('success', 'Pengembalian seragam berhasil dicatat.');
     }

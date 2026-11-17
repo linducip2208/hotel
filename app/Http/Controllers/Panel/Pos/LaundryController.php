@@ -11,6 +11,7 @@ use App\Models\Room;
 use App\Services\Fo\FolioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class LaundryController extends Controller
 {
@@ -66,14 +67,18 @@ class LaundryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'guest_id' => 'required|integer',
-            'room_id' => 'required|integer',
+            'guest_id' => 'required|integer|exists:guests,id',
+            'room_id' => 'required|integer|exists:rooms,id',
             'items' => 'required|array|min:1',
             'items.*.item' => 'required|string',
             'items.*.service' => 'required|in:wash,dry_clean,iron',
             'items.*.qty' => 'required|integer|min:1',
             'notes' => 'nullable|string',
         ]);
+        // HH-FIX: tamu & kamar wajib milik properti aktif.
+        $pid = app('current_property')->id;
+        Guest::where('property_id', $pid)->findOrFail($data['guest_id']);
+        Room::where('property_id', $pid)->findOrFail($data['room_id']);
 
         $priceMap = [];
         foreach (PosLaundryOrder::laundryItems() as $li) {
@@ -86,9 +91,15 @@ class LaundryController extends Controller
         foreach ($data['items'] as $item) {
             $key = $item['item'];
             $service = $item['service'];
+            // HH-FIX: tolak item tak dikenal (sebelumnya lolos dengan harga 0).
+            if (! isset($priceMap[$key]) || ! isset($priceMap[$key][$service]) || $priceMap[$key][$service] === null) {
+                throw ValidationException::withMessages([
+                    'items' => "Item laundry '{$key}' / layanan '{$service}' tidak tersedia.",
+                ]);
+            }
             $qty = (int) $item['qty'];
 
-            $unitPrice = $priceMap[$key][$service] ?? 0;
+            $unitPrice = $priceMap[$key][$service];
             $lineTotal = $unitPrice * $qty;
             $total += $lineTotal;
 
@@ -135,9 +146,14 @@ class LaundryController extends Controller
 
         // 'delivered' must go through markDelivered() which posts the folio
         // charge — setting it here would deliver the order without charging.
+        // HH-FIX: tegakkan urutan maju (received→washing→drying→folding→ready).
+        $flow = ['received' => 0, 'washing' => 1, 'drying' => 2, 'folding' => 3, 'ready' => 4, 'delivered' => 5];
         $data = $request->validate([
             'status' => 'required|in:received,washing,drying,folding,ready',
         ]);
+        if (($flow[$data['status']] ?? -1) < ($flow[$order->status] ?? -1)) {
+            return back()->with('error', 'Status tidak boleh mundur.');
+        }
 
         $order->update(['status' => $data['status']]);
 
@@ -151,6 +167,7 @@ class LaundryController extends Controller
             ->findOrFail($id);
 
         // Find guest's OPEN folio to charge (closed folio → leave unpaid).
+        $charged = false;
         if ($order->guest_id && $order->total_amount > 0) {
             $folio = Folio::where('property_id', app('current_property')->id)
                 ->where('status', 'open')
@@ -167,15 +184,19 @@ class LaundryController extends Controller
                     'source_type' => 'pos_laundry',
                     'source_ref' => (string) $order->id,
                 ]);
+                $charged = true;
             }
         }
 
+        // HH-FIX: klaim charged_to_room hanya bila charge benar-benar terposting.
         $order->update([
             'status' => 'delivered',
-            'payment_status' => 'charged_to_room',
+            'payment_status' => $charged ? 'charged_to_room' : 'unpaid',
             'delivered_by' => auth()->id(),
         ]);
 
-        return back()->with('success', "Order {$order->order_number} delivered and charged to room.");
+        return back()->with('success', $charged
+            ? "Order {$order->order_number} delivered and charged to room."
+            : "Order {$order->order_number} delivered (unpaid — no open folio).");
     }
 }

@@ -29,6 +29,10 @@ class EventPlanningService
 
     public function updateStatus(EventBooking $booking, string $status): EventBooking
     {
+        $allowed = ['inquiry', 'tentative', 'confirmed', 'cancelled', 'completed'];
+        if (! in_array($status, $allowed, true)) {
+            throw new \InvalidArgumentException('Status event tidak valid: '.$status);
+        }
         $booking->update(['status' => $status]);
 
         return $booking->fresh();
@@ -42,7 +46,6 @@ class EventPlanningService
     public function calculateTotal(EventBooking $booking): array
     {
         $servicesTotal = $booking->services()->sum('sell_price');
-        $venueCost = 0;
         $total = $booking->total_quoted + $servicesTotal;
         $balance = $total - $booking->deposit_paid;
 
@@ -79,7 +82,8 @@ class EventPlanningService
                 'type' => $b->eventType?->name ?? '-',
                 'guest' => $b->guest?->full_name ?? '-',
                 'guests' => $b->expected_guests,
-                'url' => route('panel.sales.events.show', $b->id),
+                // HH-FIX: aman di luar konteks HTTP (console/queue/test).
+                'url' => $this->eventUrl($b->id),
                 'backgroundColor' => $this->statusColor($b->status),
                 'borderColor' => $this->statusColor($b->status),
             ];
@@ -102,6 +106,15 @@ class EventPlanningService
             ->limit($limit)
             ->get()
             ->toArray();
+    }
+
+    protected function eventUrl(int $id): string
+    {
+        try {
+            return route('panel.sales.events.show', $id);
+        } catch (\Throwable) {
+            return '/panel/sales/events/'.$id;
+        }
     }
 
     protected function statusColor(string $status): string

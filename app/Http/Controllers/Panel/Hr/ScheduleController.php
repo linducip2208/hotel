@@ -21,7 +21,9 @@ final class ScheduleController extends Controller
         $start = $view === 'monthly' ? $date->copy()->startOfMonth() : $date->copy()->startOfWeek();
 
         $schedules = ShiftSchedule::where('property_id', app('current_property')->id)
-            ->whereBetween('date', [$start->toDateString(), $start->copy()->addDays($days - 1)->toDateString()])
+            // HH-FIX: whereDate agar cocok di sqlite maupun MySQL.
+            ->whereDate('date', '>=', $start->toDateString())
+            ->whereDate('date', '<=', $start->copy()->addDays($days - 1)->toDateString())
             ->with('employee')
             ->get()
             ->groupBy(fn ($s) => $s->date->toDateString());
@@ -47,15 +49,21 @@ final class ScheduleController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        ShiftSchedule::updateOrCreate(
-            ['employee_id' => $data['employee_id'], 'date' => $data['date']],
-            [
-                'property_id' => app('current_property')->id,
-                'shift_type' => $data['shift_type'],
-                'department' => $data['department'] ?? null,
-                'notes' => $data['notes'] ?? null,
-            ]
-        );
+        $exists = ShiftSchedule::where('employee_id', $data['employee_id'])
+            ->whereDate('date', $data['date'])
+            ->exists();
+        if ($exists) {
+            return back()->with('error', 'Karyawan sudah punya shift di tanggal tersebut. Hapus dulu bila ingin mengganti.');
+        }
+
+        ShiftSchedule::create([
+            'property_id' => app('current_property')->id,
+            'employee_id' => $data['employee_id'],
+            'date' => $data['date'],
+            'shift_type' => $data['shift_type'],
+            'department' => $data['department'] ?? null,
+            'notes' => $data['notes'] ?? null,
+        ]);
 
         return back()->with('success', 'Shift assigned.');
     }
@@ -69,14 +77,16 @@ final class ScheduleController extends Controller
         ]);
 
         $s1 = ShiftSchedule::where('employee_id', $data['employee_1_id'])
-            ->where('date', $data['date'])->first();
+            ->whereDate('date', $data['date'])->first();
         $s2 = ShiftSchedule::where('employee_id', $data['employee_2_id'])
-            ->where('date', $data['date'])->first();
+            ->whereDate('date', $data['date'])->first();
 
+        // HH-FIX: tukar shift_type saja tanpa memindahkan employee_id —
+        // memindahkan id bisa melanggar unique (employee, date) → 500.
         if ($s1 && $s2) {
             $s1Type = $s1->shift_type;
-            $s1->update(['shift_type' => $s2->shift_type, 'employee_id' => $data['employee_2_id']]);
-            $s2->update(['shift_type' => $s1Type, 'employee_id' => $data['employee_1_id']]);
+            $s1->update(['shift_type' => $s2->shift_type]);
+            $s2->update(['shift_type' => $s1Type]);
         } elseif ($s1) {
             $s1->update(['employee_id' => $data['employee_2_id']]);
         } elseif ($s2) {

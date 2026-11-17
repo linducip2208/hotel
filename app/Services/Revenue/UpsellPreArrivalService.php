@@ -28,8 +28,16 @@ class UpsellPreArrivalService
         $targetDate = today()->addDays($campaign->days_before_arrival);
         $targetDateStr = $targetDate->toDateString();
 
+        // HH-FIX: kedaluwarsakan penawaran yang reservasi-nya sudah tidak
+        // confirmed (check-in/cancel/...) agar tidak menggantung 'offered'.
+        $expired = UpsellPresentation::where('property_id', $campaign->property_id)
+            ->where('status', 'offered')
+            ->whereHas('reservation', fn ($q) => $q->where('status', '!=', 'confirmed'))
+            ->update(['status' => 'expired', 'responded_at' => now()]);
+
+        // HH-FIX: whereDate agar cocok di sqlite maupun MySQL.
         $reservations = Reservation::where('property_id', $campaign->property_id)
-            ->where('check_in', $targetDateStr)
+            ->whereDate('check_in', $targetDateStr)
             ->where('status', 'confirmed')
             ->where('pre_checkin_complete', false)
             ->with('primaryGuest')
@@ -53,8 +61,11 @@ class UpsellPreArrivalService
                 continue;
             }
 
-            $this->sendOffer($campaign, $res, $guest, $offers);
-            $sent++;
+            // HH-FIX: hitung terkirim hanya bila benar-benar terkirim
+            // (kontak tamu ada).
+            if ($this->sendOffer($campaign, $res, $guest, $offers)) {
+                $sent++;
+            }
         }
 
         $campaign->increment('sent_count', $sent);
@@ -63,7 +74,7 @@ class UpsellPreArrivalService
         }
         $campaign->save();
 
-        return ['sent' => $sent, 'campaign' => $campaign->name];
+        return ['sent' => $sent, 'expired' => $expired, 'campaign' => $campaign->name];
     }
 
     protected function matchesFilter(Guest $guest, Reservation $res, array $filters): bool
@@ -95,12 +106,12 @@ class UpsellPreArrivalService
         return true;
     }
 
-    protected function sendOffer(UpsellCampaign $campaign, Reservation $res, Guest $guest, $offers): void
+    protected function sendOffer(UpsellCampaign $campaign, Reservation $res, Guest $guest, $offers): bool
     {
         $channel = $campaign->channel;
         $guestContact = $channel === 'whatsapp' ? $guest->phone : $guest->email;
         if (! $guestContact) {
-            return;
+            return false;
         }
 
         $offerList = [];
@@ -143,6 +154,8 @@ class UpsellPreArrivalService
                 'event' => 'upsell_pre_arrival',
                 'recipient' => $ch === 'whatsapp' ? $guest->phone : $guest->email,
                 'status' => 'sent',
+                // HH-FIX: kolom idempotency_key NOT NULL + unique.
+                'idempotency_key' => "upsell-{$campaign->id}-{$res->id}-{$ch}",
                 'metadata' => json_encode([
                     'campaign_id' => $campaign->id,
                     'offer_ids' => $offers->pluck('id')->toArray(),
@@ -150,6 +163,8 @@ class UpsellPreArrivalService
                 ]),
             ]);
         }
+
+        return true;
     }
 
     public function runAllActiveCampaigns(): array

@@ -91,6 +91,11 @@ class InspectionController extends Controller
             'notes' => $data['notes'] ?? null,
         ]);
 
+        // HH-FIX: sinkronkan status kamar — lolos jadi inspected, gagal kembali dirty.
+        Room::whereKey($data['room_id'])->update([
+            'hk_status' => $allPassed ? 'inspected' : 'dirty',
+        ]);
+
         return redirect()->route('panel.hk.inspection.show', $inspection->id)
             ->with('success', 'Inspection completed.');
     }

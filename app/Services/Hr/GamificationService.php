@@ -38,9 +38,11 @@ class GamificationService
                 continue;
             }
 
+            // HH-FIX: assignee/inspector menyimpan USER id (bukan employee id).
+            $uid = $employee->user_id ?? -1;
             $count = match ($badge->criteria) {
-                'rooms_cleaned' => HkTask::where('assignee_id', $employee->id)->where('status', 'done')->count(),
-                'perfect_scores' => InspectionChecklist::where('inspector_id', $employee->id)->where('score', 100)->count(),
+                'rooms_cleaned' => HkTask::where('assignee_id', $uid)->where('status', 'done')->count(),
+                'perfect_scores' => InspectionChecklist::where('inspector_id', $uid)->where('overall_status', 'pass')->count(),
                 'total_points' => EmployeePoint::where('employee_id', $employee->id)->sum('points'),
                 default => 0,
             };

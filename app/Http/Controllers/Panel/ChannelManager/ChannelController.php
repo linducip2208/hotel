@@ -185,11 +185,22 @@ class ChannelController extends Controller
     public function resolveConflict(Request $request, int $id)
     {
         $c = ChannelConflict::where('property_id', app('current_property')->id)->findOrFail($id);
+        $data = $request->validate([
+            'chosen_source' => 'nullable|in:pms,ota',
+            'notes' => 'nullable|string|max:1000',
+        ]);
         $c->update([
             'status' => 'resolved',
             'resolved_at' => now(),
             'resolved_by_user_id' => $request->user()?->id,
-            'resolution_notes' => $request->input('notes'),
+            'resolution_notes' => $data['notes'] ?? null,
+            'details' => array_merge($c->details ?? [], ['chosen_source' => $data['chosen_source'] ?? 'pms']),
+        ]);
+        // HH-FIX: resolusi konflik wajib tercatat di audit trail.
+        app(\App\Services\Audit\AuditLogger::class)->record('channel.conflict.resolved', $c, [
+            'conflict_type' => $c->conflict_type,
+            'chosen_source' => $data['chosen_source'] ?? 'pms',
+            'resolved_by_user_id' => $request->user()?->id,
         ]);
 
         return back();

@@ -127,9 +127,19 @@ final class LockService
     /** Generate a digital PIN key for a reservation. */
     public function generatePin(Reservation $reservation, int $length = 6): string
     {
+        // HH-FIX: PIN hanya untuk reservasi aktif; tolak cancelled/checked_out/no_show.
+        if (! in_array($reservation->status, ['confirmed', 'checked_in'], true)) {
+            throw new \App\Services\Fo\ReservationValidationException(
+                "PIN hanya dapat diterbitkan untuk reservasi aktif (status: {$reservation->status})."
+            );
+        }
+
         $pin = str_pad((string) random_int(0, (int) pow(10, $length) - 1), $length, '0', STR_PAD_LEFT);
 
         $roomId = $reservation->rooms()->first()?->room_id;
+        if (! $roomId) {
+            throw new \App\Services\Fo\ReservationValidationException('Reservasi belum memiliki kamar ter-assign.');
+        }
 
         DoorLockEvent::create([
             'property_id' => $reservation->property_id,

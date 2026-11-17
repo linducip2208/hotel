@@ -28,10 +28,13 @@ class GuestRequestController extends Controller
             'guest_id' => 'nullable|exists:guests,id',
             'reservation_id' => 'nullable|exists:reservations,id',
             'room_id' => 'nullable|exists:rooms,id',
-            'category' => 'required|string',
+            'category' => 'required|string|in:amenity,housekeeping,maintenance,fnb,concierge,complaint,other',
+            'subject' => 'nullable|string|max:200',
             'description' => 'required|string',
             'priority' => 'in:low,normal,high,urgent',
         ]);
+        // HH-FIX: subject NOT NULL di DB; category dibatasi enum panel.
+        $data['subject'] = $data['subject'] ?? mb_substr($data['description'], 0, 200);
 
         $request = GuestRequest::create([
             ...$data,
@@ -49,7 +52,7 @@ class GuestRequestController extends Controller
         $guestRequest = GuestRequest::where('property_id', $property->id)->findOrFail($id);
         $data = $request->validate([
             'assignee_id' => 'nullable|exists:users,id',
-            'status' => 'in:open,in_progress,resolved,cancelled',
+            'status' => 'in:open,in_progress,resolved,escalated,cancelled',
             'priority' => 'in:low,normal,high,urgent',
         ]);
         $guestRequest->update($data);

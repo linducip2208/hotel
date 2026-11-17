@@ -38,11 +38,13 @@ class LostFoundService
         $data['property_id'] = $propertyId;
         $data['found_by_user_id'] = $userId;
         $data['item_number'] = LostFoundItem::generateItemNumber();
+        // HH-FIX: status eksplisit (DB default tidak tercermin di model baru).
+        $data['status'] = $data['status'] ?? 'found';
 
         if (! empty($data['photos_upload'])) {
             $paths = [];
             foreach ($data['photos_upload'] as $file) {
-                $paths[] = $file->store('lost-found', 'public');
+                $paths[] = $this->storePhoto($file);
             }
             $data['photos'] = $paths;
         }
@@ -58,7 +60,7 @@ class LostFoundService
         if (! empty($data['photos_upload'])) {
             $paths = $data['photos'] ?? [];
             foreach ($data['photos_upload'] as $file) {
-                $paths[] = $file->store('lost-found', 'public');
+                $paths[] = $this->storePhoto($file);
             }
             $data['photos'] = $paths;
         }
@@ -116,15 +118,38 @@ class LostFoundService
             ->findOrFail($id);
     }
 
+    /**
+     * Store a photo to the private disk after verifying its real MIME type.
+     */
+    private function storePhoto(mixed $file): string
+    {
+        $real = $file instanceof \Illuminate\Http\UploadedFile
+            ? $file->getMimeType()
+            : null;
+
+        if (! in_array($real, ['image/jpeg', 'image/png'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'photos_upload' => 'Foto harus JPEG atau PNG asli.',
+            ]);
+        }
+
+        // SECURITY: private disk — item photos must never be web-accessible.
+        return $file->store('lost-found', 'local');
+    }
+
     public function getExpiringItems(int $propertyId, int $days = 7): array
     {
+        // HH-FIX: tanpa DATE_ADD khusus-MySQL — hitung di PHP agar jalan di
+        // sqlite/Postgres/MySQL.
         $threshold = now()->addDays($days);
 
         return LostFoundItem::where('property_id', $propertyId)
             ->where('status', 'found')
-            ->whereRaw('DATE_ADD(found_at, INTERVAL disposal_days DAY) <= ?', [$threshold])
             ->orderBy('found_at')
             ->get()
+            ->filter(fn ($item) => $item->found_at
+                && $item->found_at->copy()->addDays((int) ($item->disposal_days ?? 30)) <= $threshold)
+            ->values()
             ->toArray();
     }
 }
