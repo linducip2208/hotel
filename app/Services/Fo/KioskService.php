@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Fo;
 
 use App\Models\KioskSession;
 use App\Models\Reservation;
@@ -73,7 +73,8 @@ class KioskService
         $room = $this->autoAssignRoom($session->property_id, $session->reservation);
         if ($room) {
             $session->update(['room_assigned' => $room->room_number]);
-            $session->reservation->reservationRooms()->first()?->update(['room_id' => $room->id]);
+            // HH-FIX: relasi yang benar adalah rooms() (reservationRooms hanya ada di Room).
+            $session->reservation->rooms()->first()?->update(['room_id' => $room->id]);
         }
 
         $session->reservation->update([
@@ -87,7 +88,8 @@ class KioskService
 
     protected function autoAssignRoom(int $propertyId, Reservation $reservation): ?Room
     {
-        $rooms = $reservation->reservationRooms()->with('roomType')->get();
+        // HH-FIX: relasi yang benar adalah rooms().
+        $rooms = $reservation->rooms()->with('roomType')->get();
         if ($rooms->isEmpty()) {
             return null;
         }

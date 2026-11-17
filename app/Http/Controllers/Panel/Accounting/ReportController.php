@@ -199,10 +199,20 @@ class ReportController extends Controller
     {
         $count = min((int) ($request->count ?? 10), 50);
         $propertyId = app('current_property')->id;
-        $rangeStart = (int) (now()->format('ymd').'00000');
+
+        // HH-FIX: lanjutkan dari nomor terbesar yang sudah ada agar pemanggilan
+        // berulang tidak menghasilkan duplikat (sebelumnya selalu dari tanggal).
+        // Filter di PHP agar portable sqlite/MySQL (tanpa REGEXP).
+        $maxExisting = 0;
+        foreach (EFakturRecord::where('property_id', $propertyId)->pluck('nomor_faktur') as $existing) {
+            if (is_string($existing) && preg_match('/^\d{13}$/', $existing)) {
+                $maxExisting = max($maxExisting, (int) $existing);
+            }
+        }
+        $next = $maxExisting > 0 ? $maxExisting + 1 : (int) (now()->format('ymd').'00000');
 
         for ($i = 0; $i < $count; $i++) {
-            $nsfp = str_pad((string) ($rangeStart + $i), 13, '0', STR_PAD_LEFT);
+            $nsfp = str_pad((string) ($next + $i), 13, '0', STR_PAD_LEFT);
 
             EFakturRecord::updateOrCreate(
                 ['nomor_faktur' => $nsfp, 'property_id' => $propertyId],

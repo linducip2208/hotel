@@ -65,8 +65,10 @@ class IotService
 
     public function getEnergyReport(Property $property, string $from, string $to): array
     {
+        // HH-FIX: whereDate agar cocok di sqlite maupun MySQL.
         $logs = IotEnergyLog::where('property_id', $property->id)
-            ->whereBetween('log_date', [$from, $to])
+            ->whereDate('log_date', '>=', $from)
+            ->whereDate('log_date', '<=', $to)
             ->with('room')
             ->get();
 

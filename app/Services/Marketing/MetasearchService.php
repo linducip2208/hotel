@@ -22,54 +22,96 @@ class MetasearchService
 
     public function generateFeed(Property $property, string $channel, string $format = 'csv'): string
     {
-        $rates = Rate::where('property_id', $property->id)
-            ->where('is_active', true)
-            ->with('roomType')
-            ->get();
+        // HH-FIX: bangun feed dari pricing engine per tanggal stay (bukan
+        // kolom is_active yang tidak ada di tabel rates, bukan duplikasi fiktif).
+        $rows = $this->buildRows($property);
 
         if ($format === 'csv') {
-            return $this->generateCsv($property, $rates, $channel);
+            return $this->generateCsv($property, $rows, $channel);
         }
         if ($format === 'xml') {
-            return $this->generateXml($property, $rates, $channel);
+            return $this->generateXml($property, $rows, $channel);
         }
 
-        return $this->generateJson($property, $rates, $channel);
+        return $this->generateJson($property, $rows, $channel);
     }
 
-    protected function generateCsv(Property $property, $rates, string $channel): string
+    /**
+     * Satu baris per (room type, tanggal stay) memakai tarif engine + availability real.
+     */
+    protected function buildRows(Property $property): array
+    {
+        $pricing = app(\App\Services\Fo\PricingService::class);
+        $today = now()->toDateString();
+        $rates = \App\Models\Rate::where('property_id', $property->id)
+            ->whereDate('date', '>=', $today)
+            ->with('roomType')
+            ->orderBy('date')
+            ->get()
+            ->groupBy(fn ($r) => $r->room_type_id.'|'.$r->date);
+        $planId = \App\Models\RatePlan::where('property_id', $property->id)
+            ->where('is_active', true)->orderBy('code')->value('id');
+
+        $rows = [];
+        foreach ($rates as $group) {
+            /** @var \App\Models\Rate $rate */
+            $rate = $group->first();
+            $stay = \Carbon\Carbon::parse($rate->date);
+            $quote = $pricing->quote($property, $rate->room_type_id, $planId, $stay->copy(), $stay->copy()->addDay());
+            if (! empty($quote['restrictions'])) {
+                continue; // closed/CTA — jangan iklankan
+            }
+            $inv = \App\Models\Inventory::where('property_id', $property->id)
+                ->where('room_type_id', $rate->room_type_id)
+                ->whereDate('date', $stay->toDateString())
+                ->first();
+            $rows[] = [
+                'room_type' => $rate->roomType?->name ?? 'Unknown',
+                'room_type_id' => $rate->room_type_id,
+                'base_rate' => (float) ($quote['nightly'][0]['amount'] ?? $rate->amount),
+                'currency' => $quote['currency'] ?? ($rate->currency ?? 'IDR'),
+                'availability' => $inv ? $inv->available : \App\Models\Room::where('property_id', $property->id)
+                    ->where('room_type_id', $rate->room_type_id)->where('is_active', true)
+                    ->where('fo_status', '!=', 'out_of_order')->count(),
+                'check_in' => $stay->toDateString(),
+                'check_out' => $stay->copy()->addDay()->toDateString(),
+            ];
+        }
+
+        return $rows;
+    }
+
+    protected function generateCsv(Property $property, $rows, string $channel): string
     {
         $lines = ['property_id,property_name,room_type,base_rate,currency,availability,check_in,check_out,channel'];
-        foreach ($rates as $rate) {
-            $roomType = $rate->roomType?->name ?? 'Unknown';
-            for ($i = 0; $i < 30; $i++) {
-                $date = now()->addDays($i)->format('Y-m-d');
-                $lines[] = implode(',', [
-                    $property->id,
-                    '"'.str_replace('"', '""', $property->name).'"',
-                    '"'.str_replace('"', '""', $roomType).'"',
-                    $rate->amount,
-                    'IDR',
-                    5,
-                    $date,
-                    now()->addDays($i + 1)->format('Y-m-d'),
-                    $channel,
-                ]);
-            }
+        foreach ($rows as $row) {
+            $lines[] = implode(',', [
+                $property->id,
+                '"'.str_replace('"', '""', $property->name).'"',
+                '"'.str_replace('"', '""', $row['room_type']).'"',
+                $row['base_rate'],
+                $row['currency'],
+                $row['availability'],
+                $row['check_in'],
+                $row['check_out'],
+                $channel,
+            ]);
         }
 
         return implode("\n", $lines);
     }
 
-    protected function generateXml(Property $property, $rates, string $channel): string
+    protected function generateXml(Property $property, $rows, string $channel): string
     {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xml .= '<hotel_feed channel="'.$channel.'" generated="'.now()->toIso8601String().'">'."\n";
         $xml .= '  <property id="'.$property->id.'" name="'.htmlspecialchars($property->name).'">'."\n";
-        foreach ($rates as $rate) {
-            $xml .= '    <room_type id="'.$rate->room_type_id.'" name="'.htmlspecialchars($rate->roomType?->name ?? '').'">'."\n";
-            $xml .= '      <rate currency="IDR">'.$rate->amount.'</rate>'."\n";
-            $xml .= '      <availability>'. 5 .'</availability>'."\n";
+        foreach ($rows as $row) {
+            $xml .= '    <room_type id="'.$row['room_type_id'].'" name="'.htmlspecialchars($row['room_type']).'">'."\n";
+            $xml .= '      <rate currency="'.$row['currency'].'">'.$row['base_rate'].'</rate>'."\n";
+            $xml .= '      <availability>'.$row['availability'].'</availability>'."\n";
+            $xml .= '      <check_in>'.$row['check_in'].'</check_in>'."\n";
+            $xml .= '      <check_out>'.$row['check_out'].'</check_out>'."\n";
             $xml .= '    </room_type>'."\n";
         }
         $xml .= '  </property>'."\n";
@@ -78,18 +120,20 @@ class MetasearchService
         return $xml;
     }
 
-    protected function generateJson(Property $property, $rates, string $channel): string
+    protected function generateJson(Property $property, $rows, string $channel): string
     {
         $items = [];
-        foreach ($rates as $rate) {
+        foreach ($rows as $row) {
             $items[] = [
                 'property_id' => $property->id,
                 'property_name' => $property->name,
-                'room_type' => $rate->roomType?->name,
-                'room_type_id' => $rate->room_type_id,
-                'base_rate' => (float) $rate->amount,
-                'currency' => 'IDR',
-                'availability' => 5,
+                'room_type' => $row['room_type'],
+                'room_type_id' => $row['room_type_id'],
+                'base_rate' => $row['base_rate'],
+                'currency' => $row['currency'],
+                'availability' => $row['availability'],
+                'check_in' => $row['check_in'],
+                'check_out' => $row['check_out'],
                 'channel' => $channel,
             ];
         }
