@@ -21,28 +21,44 @@ class FoodWasteService
             ->first();
 
         $weekStats = FoodWasteLog::where('property_id', $property->id)
-            ->whereBetween('logged_date', [$weekStart, $today])
+            ->whereDate('logged_date', '>=', $weekStart->toDateString())
+            ->whereDate('logged_date', '<=', $today->toDateString())
             ->selectRaw('SUM(quantity_kg) as total_kg, SUM(estimated_cost) as total_cost')
             ->first();
 
         $monthStats = FoodWasteLog::where('property_id', $property->id)
-            ->whereBetween('logged_date', [$monthStart, $today])
+            ->whereDate('logged_date', '>=', $monthStart->toDateString())
+            ->whereDate('logged_date', '<=', $today->toDateString())
             ->selectRaw('SUM(quantity_kg) as total_kg, SUM(estimated_cost) as total_cost')
             ->first();
 
         $lastMonthStart = Carbon::today()->subMonth()->startOfMonth();
         $lastMonthEnd = Carbon::today()->subMonth()->endOfMonth();
         $lastMonthStats = FoodWasteLog::where('property_id', $property->id)
-            ->whereBetween('logged_date', [$lastMonthStart, $lastMonthEnd])
+            ->whereDate('logged_date', '>=', $lastMonthStart->toDateString())
+            ->whereDate('logged_date', '<=', $lastMonthEnd->toDateString())
             ->selectRaw('SUM(quantity_kg) as total_kg')
             ->first();
 
-        $monthChange = $lastMonthStats && $lastMonthStats->total_kg > 0
-            ? round((($monthStats->total_kg - $lastMonthStats->total_kg) / $lastMonthStats->total_kg) * 100, 1)
-            : 0;
+        // HH-FIX: SUM() null saat tidak ada baris → normalisasi ke 0 agar
+        // konsumen tidak perlu null-coalesce; string tanggal eksplisit.
+        $zero = fn ($s) => [
+            'total_kg' => (float) ($s->total_kg ?? 0),
+            'total_cost' => (float) ($s->total_cost ?? 0),
+        ];
+        $todayStats = (object) $zero($todayStats);
+        $weekStats = (object) $zero($weekStats);
+        $monthStats = (object) $zero($monthStats);
+
+        $lastMonthKg = (float) ($lastMonthStats->total_kg ?? 0);
+        $monthKg = $monthStats->total_kg;
+        $monthChange = $lastMonthKg > 0
+            ? round((($monthKg - $lastMonthKg) / $lastMonthKg) * 100, 1)
+            : ($monthKg > 0 ? 100.0 : 0.0);
 
         $byCategory = FoodWasteLog::where('property_id', $property->id)
-            ->whereBetween('logged_date', [$monthStart, $today])
+            ->whereDate('logged_date', '>=', $monthStart->toDateString())
+            ->whereDate('logged_date', '<=', $today->toDateString())
             ->selectRaw('waste_category, SUM(quantity_kg) as total_kg, SUM(estimated_cost) as total_cost')
             ->groupBy('waste_category')
             ->get();
@@ -107,10 +123,10 @@ class FoodWasteService
 
     public function getTrend(Property $property, int $days = 30): array
     {
-        $start = Carbon::today()->subDays($days);
+        $start = Carbon::today()->subDays($days)->toDateString();
 
         return FoodWasteLog::where('property_id', $property->id)
-            ->where('logged_date', '>=', $start)
+            ->whereDate('logged_date', '>=', $start)
             ->selectRaw('logged_date, SUM(quantity_kg) as total_kg, SUM(estimated_cost) as total_cost')
             ->groupBy('logged_date')
             ->orderBy('logged_date')

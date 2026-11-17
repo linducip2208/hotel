@@ -59,6 +59,11 @@ class ArApController extends Controller
             'reference_no' => 'nullable|string',
         ]);
 
+        // HH-FIX: tolak overpayment; tandai partial.
+        if ($data['amount'] > (float) $invoice->balance + 0.009) {
+            return response()->json(['message' => 'Jumlah melebihi sisa tagihan.'], 422);
+        }
+
         $payment = $invoice->payments()->create([
             ...$data,
             'paid_at' => now()->toDateString(),
@@ -66,9 +71,7 @@ class ArApController extends Controller
 
         $invoice->increment('paid_total', $data['amount']);
         $invoice->decrement('balance', $data['amount']);
-        if ($invoice->fresh()->balance <= 0) {
-            $invoice->update(['status' => 'paid']);
-        }
+        $invoice->update(['status' => $invoice->fresh()->balance <= 0.009 ? 'paid' : 'partial']);
 
         return response()->json($payment, 201);
     }
@@ -111,6 +114,11 @@ class ArApController extends Controller
             'reference_no' => 'nullable|string',
         ]);
 
+        // HH-FIX: tolak overpayment sebelum mencatat apa pun.
+        if ($data['amount'] > (float) $bill->balance + 0.009) {
+            return response()->json(['message' => 'Jumlah melebihi sisa tagihan.'], 422);
+        }
+
         $payment = $bill->payments()->create([
             ...$data,
             'paid_at' => now()->toDateString(),
@@ -118,9 +126,7 @@ class ArApController extends Controller
 
         $bill->increment('paid_total', $data['amount']);
         $bill->decrement('balance', $data['amount']);
-        if ($bill->fresh()->balance <= 0) {
-            $bill->update(['status' => 'paid']);
-        }
+        $bill->update(['status' => $bill->fresh()->balance <= 0.009 ? 'paid' : 'partial']);
 
         return response()->json($payment, 201);
     }

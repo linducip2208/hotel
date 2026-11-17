@@ -56,7 +56,8 @@ final class PerformanceController extends Controller
             'improvements' => $data['improvements'],
             'overall_rating' => $data['overall_rating'],
             'goals' => $data['goals'] ?? [],
-            'status' => 'completed',
+            // HH: dibuat sebagai draft; finalisasi via submit agar terkunci.
+            'status' => 'draft',
         ]);
 
         return redirect()->route('panel.hr.performance.index')->with('success', 'Review created.');
@@ -120,6 +121,11 @@ final class PerformanceController extends Controller
     {
         $review = PerformanceReview::where('property_id', app('current_property')->id)->findOrFail($id);
 
+        // HH: review final terkunci (model juga menegakkan).
+        if ($review->status !== 'draft') {
+            return back()->with('error', 'Review yang sudah difinalkan tidak dapat diubah.');
+        }
+
         $data = $request->validate([
             'employee_id' => 'required|integer|exists:employees,id',
             'review_date' => 'required|date',
@@ -141,9 +147,23 @@ final class PerformanceController extends Controller
     public function destroy(int $id)
     {
         $review = PerformanceReview::where('property_id', app('current_property')->id)->findOrFail($id);
+        if ($review->status !== 'draft') {
+            return back()->with('error', 'Review yang sudah difinalkan tidak dapat dihapus.');
+        }
         $review->delete();
 
         return redirect()->route('panel.hr.performance.index')->with('success', 'Review deleted.');
+    }
+
+    public function submit(int $id)
+    {
+        $review = PerformanceReview::where('property_id', app('current_property')->id)->findOrFail($id);
+        if ($review->status !== 'draft') {
+            return back()->with('error', 'Hanya draft yang bisa disubmit.');
+        }
+        $review->update(['status' => 'completed']);
+
+        return redirect()->route('panel.hr.performance.show', $review->id)->with('success', 'Review difinalkan dan terkunci.');
     }
 
     public function acknowledge(Request $request, int $id)

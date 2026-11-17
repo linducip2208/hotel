@@ -21,4 +21,17 @@ class AttendanceLog extends Model
     {
         return $this->belongsTo(Employee::class);
     }
+
+    protected static function booted(): void
+    {
+        // HH: tolak absensi karyawan nonaktif di level model (semua jalur).
+        static::creating(function (AttendanceLog $log) {
+            $employee = $log->relationLoaded('employee')
+                ? $log->employee
+                : Employee::find($log->employee_id);
+            if ($employee && ! $employee->is_active) {
+                throw new \RuntimeException('Karyawan tidak aktif — absensi ditolak.');
+            }
+        });
+    }
 }

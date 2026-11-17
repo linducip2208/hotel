@@ -814,6 +814,7 @@ Route::prefix('panel')->name('panel.')->middleware(['license', 'auth', 'property
         Route::delete('performance/{id}', [PerformanceController::class, 'destroy'])->name('performance.destroy');
         Route::get('performance/generate/prefill', [PerformanceController::class, 'generate'])->name('performance.generate');
         Route::post('performance/{id}/acknowledge', [PerformanceController::class, 'acknowledge'])->name('performance.acknowledge');
+        Route::post('performance/{id}/submit', [PerformanceController::class, 'submit'])->name('performance.submit');
     });
 
     Route::prefix('rms')->name('rms.')->group(function () {

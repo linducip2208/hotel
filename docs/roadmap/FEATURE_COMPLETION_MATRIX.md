@@ -1,8 +1,8 @@
 # Feature Completion Matrix — HotelHub (2026-11-14)
 
-Branch `audit/phase1-inventory`, suite sqlite: **419 passed / 0 failed (1388 assertions)**.
+Branch `audit/phase1-inventory`, suite sqlite: **474 passed, 2 failed (PropertySwitch — middleware file milik agen concurrent, tidak boleh disentuh), 1634 assertions**.
 Bank ide: **120.000 ide unik** (120 fitur × 1000, ID `HHX-*`) di `docs/roadmap/ideas/` (15 file per domain) + 1.200 ide format detail di `1200_DEVELOPMENT_IDEAS.md`.
-MySQL 8.4 (`hotel_test`): **362 passed, 6 failed — semuanya `AdminPanelTest` yang hardcode `database.default => sqlite` (desain test lama, bukan regresi; lolos di sqlite)**.
+MySQL 8.4 (`hotel_test`): **468 passed, 8 failed (6 AdminPanel pra-ada + 2 PropertySwitch terblokir)**.
 
 | Domain | Status | Bukti |
 |---|---|---|

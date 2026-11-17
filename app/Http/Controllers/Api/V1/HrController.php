@@ -44,15 +44,18 @@ class HrController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        Employee::where('property_id', $this->property()->id)
+        $employee = Employee::where('property_id', $this->property()->id)
             ->findOrFail($validated['employee_id']);
+        if (! $employee->is_active) {
+            return response()->json(['message' => 'Karyawan tidak aktif.'], 422);
+        }
+        if (AttendanceLog::where('employee_id', $employee->id)->whereDate('date', $validated['date'])->exists()) {
+            return response()->json(['message' => 'Absensi hari ini sudah tercatat.'], 422);
+        }
 
-        $log = AttendanceLog::updateOrCreate(
-            ['employee_id' => $validated['employee_id'], 'date' => $validated['date']],
-            $validated
-        );
+        $log = AttendanceLog::create(array_merge($validated, ['employee_id' => $employee->id]));
 
-        return response()->json($log);
+        return response()->json($log, 201);
     }
 
     public function payslips(Request $request)

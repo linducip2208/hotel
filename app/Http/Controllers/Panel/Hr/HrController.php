@@ -119,16 +119,25 @@ class HrController extends Controller
     public function clockIn(Request $request)
     {
         $data = $request->validate([
-            'employee_id' => 'required|integer',
+            'employee_id' => 'required|integer|exists:employees,id',
             'date' => 'required|date',
             'status' => 'required|in:present,absent,sick,leave,holiday,late',
             'clock_in' => 'nullable',
             'clock_out' => 'nullable',
         ]);
-        AttendanceLog::updateOrCreate(
-            ['employee_id' => $data['employee_id'], 'date' => $data['date']],
-            $data
-        );
+        // HH-FIX: karyawan harus aktif & milik properti ini.
+        $employee = Employee::where('property_id', app('current_property')->id)->findOrFail($data['employee_id']);
+        if (! $employee->is_active) {
+            return back()->with('error', 'Karyawan tidak aktif.');
+        }
+        // HH-FIX: tolak duplikat hari yang sama (jangan timpa diam-diam).
+        $exists = AttendanceLog::where('employee_id', $employee->id)
+            ->whereDate('date', $data['date'])
+            ->exists();
+        if ($exists) {
+            return back()->with('error', 'Absensi hari ini sudah tercatat.');
+        }
+        AttendanceLog::create(array_merge($data, ['employee_id' => $employee->id]));
 
         return back();
     }

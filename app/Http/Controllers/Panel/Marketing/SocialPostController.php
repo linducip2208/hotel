@@ -32,7 +32,7 @@ class SocialPostController extends Controller
         }
 
         $history = NotificationLog::where('property_id', $property->id)
-            ->where('notification_type', 'social_post')
+            ->where('event', 'like', 'social_post%')
             ->orderByDesc('created_at')
             ->limit(20)
             ->get();
@@ -44,7 +44,8 @@ class SocialPostController extends Controller
     {
         $property = app('current_property');
         $data = $request->validate([
-            'type' => 'required|string|in:weekend,flash_sale,new_year,custom',
+            // HH-FIX: 'availability' adalah cabang yang valid.
+            'type' => 'required|string|in:weekend,flash_sale,new_year,custom,availability',
             'caption' => 'required_if:type,custom|string|max:2200',
         ]);
 
@@ -59,13 +60,17 @@ class SocialPostController extends Controller
             $result = $service->postToInstagram($property, $caption);
         }
 
+        // HH-FIX: kolom sesuai skema notification_logs (event/metadata/idempotency_key).
         NotificationLog::create([
             'property_id' => $property->id,
-            'notification_type' => 'social_post',
             'channel' => 'instagram',
+            'event' => 'social_post:'.$data['type'],
             'recipient' => 'feed',
             'status' => $result['posted'] ? 'sent' : 'failed',
-            'payload' => $result,
+            'error' => $result['posted'] ? null : ($result['message'] ?? 'Unknown error'),
+            'idempotency_key' => 'social-'.$property->id.'-'.$data['type'].'-'.now()->format('YmdHi'),
+            'metadata' => array_merge($result, ['caption' => $data['caption'] ?? $caption ?? null]),
+            'sent_at' => $result['posted'] ? now() : null,
         ]);
 
         if ($result['posted']) {
@@ -78,11 +83,35 @@ class SocialPostController extends Controller
     public function schedule(Request $request)
     {
         $data = $request->validate([
-            'type' => 'required|string|in:weekend,flash_sale,new_year,custom',
+            'type' => 'required|string|in:weekend,flash_sale,new_year,custom,availability',
             'caption' => 'required_if:type,custom|string|max:2200',
             'scheduled_at' => 'required|date|after:now',
         ]);
 
-        return back()->with('success', 'Postingan dijadwalkan untuk '.$data['scheduled_at'].'. (Fitur scheduler aktif setelah deploy cron)');
+        $property = app('current_property');
+        $slot = \Carbon\Carbon::parse($data['scheduled_at'])->format('YmdHi');
+
+        // HH-FIX: jadwal tersimpan + cegah duplikat periode yang sama.
+        $existing = NotificationLog::where('property_id', $property->id)
+            ->where('channel', 'instagram')
+            ->where('event', 'social_post:'.$data['type'])
+            ->where('status', 'pending')
+            ->where('idempotency_key', 'social-sched-'.$property->id.'-'.$data['type'].'-'.$slot)
+            ->exists();
+        if ($existing) {
+            return back()->with('error', 'Jadwal postingan yang sama sudah ada.');
+        }
+
+        NotificationLog::create([
+            'property_id' => $property->id,
+            'channel' => 'instagram',
+            'event' => 'social_post:'.$data['type'],
+            'recipient' => 'feed',
+            'status' => 'pending',
+            'idempotency_key' => 'social-sched-'.$property->id.'-'.$data['type'].'-'.$slot,
+            'metadata' => ['caption' => $data['caption'] ?? null, 'scheduled_at' => $data['scheduled_at']],
+        ]);
+
+        return back()->with('success', 'Postingan dijadwalkan untuk '.$data['scheduled_at'].'.');
     }
 }

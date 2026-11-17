@@ -53,9 +53,12 @@ class CartRecoveryController extends Controller
             abort(410, 'This recovery link has expired.');
         }
 
-        if (! $cart->recovered_at) {
-            $cart->update(['recovered_at' => now()]);
+        // HH-FIX: single-use — link yang sudah dipakai/dikonversi tidak bisa di-replay.
+        if ($cart->recovered_at) {
+            abort(410, 'This recovery link has already been used.');
         }
+
+        $cart->update(['recovered_at' => now()]);
 
         session()->put('booking_cart', $cart->cart_data);
 

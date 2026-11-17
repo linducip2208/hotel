@@ -21,7 +21,8 @@ class EnergyService
         $change = $lastMonthEnergy > 0 ? round((($currentEnergy - $lastMonthEnergy) / $lastMonthEnergy) * 100, 1) : 0;
 
         $dailyAvg = round($currentEnergy / max(now()->day, 1), 2);
-        $dailyCost = round($dailyAvg * 1500, 0);
+        // HH-FIX: jangan bulatkan rata-rata dulu — biaya harian dari nilai presisi.
+        $dailyCost = round($currentEnergy / max(now()->day, 1) * 1500, 0);
 
         $carbonKg = round($currentEnergy * 0.85, 0);
         $carbonOffset = round($carbonKg * 0.1, 0);
