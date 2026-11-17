@@ -13,12 +13,25 @@ class WaitlistService
         return WaitlistEntry::create($data + ['status' => 'waiting']);
     }
 
+    /**
+     * Tandai kedaluwarsa entri yang check-out-nya sudah lewat.
+     * @return int jumlah baris yang diubah
+     */
+    public function pruneExpired(int $propertyId): int
+    {
+        return WaitlistEntry::where('property_id', $propertyId)
+            ->where('status', 'waiting')
+            ->whereDate('check_out', '<', now()->toDateString())
+            ->update(['status' => 'expired']);
+    }
+
     /** Periodic check: cari waitlist yang sekarang punya availability, notify. */
     public function processNotifications(int $propertyId): int
     {
         $count = 0;
         WaitlistEntry::where('property_id', $propertyId)
             ->where('status', 'waiting')
+            ->orderBy('created_at')
             ->each(function (WaitlistEntry $w) use (&$count) {
                 if ($this->hasAvailability($w)) {
                     $w->update(['status' => 'notified', 'notified_at' => now()]);

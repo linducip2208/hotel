@@ -87,6 +87,23 @@ class TableReservationController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        // HH-FIX: hitung ulang end_time + tolak double-booking (seperti reserve()).
+        $data['start_time'] = \Carbon\Carbon::parse("{$data['reservation_date']} {$data['start_time']}")->format('H:i:s');
+        $duration = (int) ($data['duration_minutes'] ?? $r->duration_minutes ?? 90);
+        $data['end_time'] = \Carbon\Carbon::parse("{$data['reservation_date']} {$data['start_time']}")->addMinutes($duration)->format('H:i:s');
+
+        $clash = TableReservation::where('property_id', $r->property_id)
+            ->where('restaurant_table_id', $data['restaurant_table_id'])
+            ->where('id', '!=', $r->id)
+            ->whereDate('reservation_date', $data['reservation_date'])
+            ->whereIn('status', ['confirmed', 'seated'])
+            ->where('start_time', '<', $data['end_time'])
+            ->where('end_time', '>', $data['start_time'])
+            ->exists();
+        if ($clash) {
+            return back()->withErrors(['restaurant_table_id' => 'Meja sudah dibooking pada rentang waktu tersebut.']);
+        }
+
         $r->update($data);
 
         return back()->with('success', 'Reservasi meja berhasil diperbarui.');

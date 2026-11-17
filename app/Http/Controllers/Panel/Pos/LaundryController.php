@@ -146,13 +146,14 @@ class LaundryController extends Controller
 
         // 'delivered' must go through markDelivered() which posts the folio
         // charge — setting it here would deliver the order without charging.
-        // HH-FIX: tegakkan urutan maju (received→washing→drying→folding→ready).
+        // HH-FIX: transisi harus tepat satu langkah maju (tidak boleh lompat).
         $flow = ['received' => 0, 'washing' => 1, 'drying' => 2, 'folding' => 3, 'ready' => 4, 'delivered' => 5];
         $data = $request->validate([
             'status' => 'required|in:received,washing,drying,folding,ready',
         ]);
-        if (($flow[$data['status']] ?? -1) < ($flow[$order->status] ?? -1)) {
-            return back()->with('error', 'Status tidak boleh mundur.');
+        $cur = $flow[$order->status] ?? -1;
+        if (($flow[$data['status']] ?? -1) !== $cur + 1) {
+            return back()->with('error', 'Transisi status harus berurutan satu langkah ke depan.');
         }
 
         $order->update(['status' => $data['status']]);

@@ -39,10 +39,11 @@ class GuestJourneyService
                 ['name' => 'Repeat',     'count' => $returned,   'pct' => $checkedOut > 0 ? round(($returned / $checkedOut) * 100, 1) : 0],
             ],
             'dropoffs' => [
-                ['stage' => 'Pencarian → Booking',  'lost' => $searched - $booked,     'rate' => $searched > 0 ? round((($searched - $booked) / $searched) * 100, 1) : 0],
-                ['stage' => 'Booking → Check-in',    'lost' => $booked - $checkedIn,    'rate' => $booked > 0 ? round((($booked - $checkedIn) / $booked) * 100, 1) : 0],
-                ['stage' => 'Check-in → Ulasan',     'lost' => $checkedOut - $reviewed, 'rate' => $checkedOut > 0 ? round((($checkedOut - $reviewed) / $checkedOut) * 100, 1) : 0],
-                ['stage' => 'Ulasan → Repeat',       'lost' => $checkedOut - $returned, 'rate' => $checkedOut > 0 ? round((($checkedOut - $returned) / $checkedOut) * 100, 1) : 0],
+                ['stage' => 'Pencarian → Booking',  'lost' => max(0, $searched - $booked),     'rate' => $searched > 0 ? round((max(0, $searched - $booked) / $searched) * 100, 1) : 0],
+                ['stage' => 'Booking → Check-in',    'lost' => max(0, $booked - $checkedIn),    'rate' => $booked > 0 ? round((max(0, $booked - $checkedIn) / $booked) * 100, 1) : 0],
+                ['stage' => 'Check-in → Check-out',  'lost' => max(0, $checkedIn - $checkedOut), 'rate' => $checkedIn > 0 ? round((max(0, $checkedIn - $checkedOut) / $checkedIn) * 100, 1) : 0],
+                ['stage' => 'Check-out → Ulasan', 'lost' => max(0, $checkedOut - $reviewed), 'rate' => $checkedOut > 0 ? round((max(0, $checkedOut - $reviewed) / $checkedOut) * 100, 1) : 0],
+                ['stage' => 'Ulasan → Repeat',       'lost' => max(0, $checkedOut - $returned), 'rate' => $checkedOut > 0 ? round((max(0, $checkedOut - $returned) / $checkedOut) * 100, 1) : 0],
             ],
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ];

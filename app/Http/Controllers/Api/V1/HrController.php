@@ -14,7 +14,10 @@ class HrController extends Controller
 {
     private function property(): Property
     {
-        return app('current_property') ?? Property::orderBy('id')->firstOrFail();
+        // HH-FIX: guard bound (app('x') melempar bila belum di-bind).
+        return app()->bound('current_property') && app('current_property')
+            ? app('current_property')
+            : Property::orderBy('id')->firstOrFail();
     }
 
     public function employees()

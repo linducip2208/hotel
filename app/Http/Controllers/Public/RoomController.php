@@ -36,8 +36,12 @@ class RoomController extends Controller
     public function show(string $slug)
     {
         $property = Property::orderBy('id')->first();
+        if (! $property) {
+            abort(404);
+        }
         $roomType = RoomType::where('property_id', $property->id)
             ->where('slug', $slug)
+            ->where('is_active', true)
             ->firstOrFail();
 
         return view('public.rooms.show', compact('property', 'roomType'));
