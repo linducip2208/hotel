@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['throttle:pseo', 'pseo.cache'])->group(function () {
     Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
     Route::get('/sitemap-{group}.xml', [SitemapController::class, 'group'])
-        ->where('group', '[a-z-]+')->name('sitemap.group');
+        ->where('group', '[a-z0-9-]+')->name('sitemap.group');
     Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 });
 

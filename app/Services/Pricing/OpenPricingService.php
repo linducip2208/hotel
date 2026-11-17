@@ -33,7 +33,8 @@ class OpenPricingService
         // Check for channel-specific override first, then property-wide override
         $override = RateOverride::where('property_id', $propertyId)
             ->where('room_type_id', $roomTypeId)
-            ->where('override_date', $date)
+            // HH-FIX: whereDate agar cocok di sqlite maupun MySQL.
+            ->whereDate('override_date', $date)
             ->where(function ($q) use ($channelId) {
                 $q->where('channel_id', $channelId)
                     ->orWhereNull('channel_id');

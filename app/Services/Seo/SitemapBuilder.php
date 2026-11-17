@@ -144,32 +144,47 @@ class SitemapBuilder
 
     /**
      * Return URLs for a specific group chunk.
-     * Group names with "-N" suffix are chunked: "pseo-sc-city-price" vs "pseo-sc-city-price-3".
+     * Group names with "-N" suffix are chunked ("pseo-sc-city-price" vs
+     * "pseo-sc-city-price-3"). Kanonis bernama akhir-angka (mis.
+     * "pseo-super-mega-1") BUKAN chunk dan tidak boleh dikupas.
      */
     public function urlsForGroup(string $group): array
     {
-        // Parse chunk number
-        $chunk = 1;
+        // Hanya anggap akhiran -N sebagai nomor chunk bila basisnya ada di
+        // patternGroups DAN basis tersebut memang ter-chunk (estimasi > batas).
+        // Nama basis tanpa sufiks mengembalikan daftar LENGKAP agar union
+        // shard bisa diverifikasi terhadapnya.
+        $chunk = null;
         if (preg_match('/^(.+)-(\d+)$/', $group, $m)) {
-            $group = $m[1];
-            $chunk = (int) $m[2];
+            $patterns = $this->patternGroups();
+            if (isset($patterns[$m[1]]) && $patterns[$m[1]] > self::MAX_URLS_PER_SITEMAP) {
+                $group = $m[1];
+                $chunk = (int) $m[2];
+            }
         }
 
         $allUrls = $this->rawUrlsForGroup($group);
 
-        // If chunked, slice
-        if ($chunk > 1) {
+        if ($chunk !== null) {
             $offset = ($chunk - 1) * self::MAX_URLS_PER_SITEMAP;
             $allUrls = array_slice($allUrls, $offset, self::MAX_URLS_PER_SITEMAP);
         }
 
-        return $allUrls;
+        return array_values($allUrls);
     }
 
     /**
      * Generate raw URLs for a group (without chunking).
      */
     protected function rawUrlsForGroup(string $group): array
+    {
+        return $this->buildRawUrlsForGroup($group);
+    }
+
+    /**
+     * Generate raw URLs for a group (without chunking).
+     */
+    protected function buildRawUrlsForGroup(string $group): array
     {
         $base = rtrim(config('app.url'), '/');
         $property = Property::first();
@@ -395,12 +410,12 @@ class SitemapBuilder
         return $urls;
     }
 
-    /** Total URL count across all groups. */
+    /** Total URL count across all groups (dihitung aktual, bukan estimasi). */
     public function totalUrlCount(): int
     {
         $sum = 0;
-        foreach ($this->patternGroups() as $group => $estimate) {
-            $sum += $estimate;
+        foreach (array_keys($this->patternGroups()) as $group) {
+            $sum += count($this->rawUrlsForGroup($group));
         }
 
         return $sum;

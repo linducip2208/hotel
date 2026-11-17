@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Guest;
 
 use App\Models\Guest;
 use App\Models\GuestProfile;
@@ -76,7 +76,8 @@ class RfmSegmentationService
             if ($guest) {
                 $lastRes = $guest->reservations()->where('status', 'checked_out')
                     ->orderBy('check_out', 'desc')->first();
-                $days = $lastRes ? $today->diffInDays(Carbon::parse($lastRes->check_out)) : 999;
+                // HH-FIX: Carbon 3 diffInDays bertanda — pakai absolut.
+                $days = $lastRes ? abs($today->diffInDays(Carbon::parse($lastRes->check_out))) : 999;
             } else {
                 $days = 999;
             }
@@ -148,6 +149,22 @@ class RfmSegmentationService
 
     protected function determineSegment(int $rfmScore, GuestProfile $profile): string
     {
+        // HH-FIX: hormati aturan threshold kustom dari DB bila ada.
+        $propertyId = $profile->guest?->property_id;
+        if ($propertyId) {
+            $rules = RfmSegmentRule::where('property_id', $propertyId)
+                ->where('is_active', true)
+                ->orderByRaw('(COALESCE(recency_min,0) + COALESCE(frequency_min,0) + COALESCE(monetary_min,0)) DESC')
+                ->get();
+            foreach ($rules as $rule) {
+                if (($profile->recency_score ?? 0) >= (int) ($rule->recency_min ?? 0)
+                    && ($profile->frequency_score ?? 0) >= (int) ($rule->frequency_min ?? 0)
+                    && ($profile->monetary_score ?? 0) >= (int) ($rule->monetary_min ?? 0)) {
+                    return $rule->segment_name;
+                }
+            }
+        }
+
         if ($rfmScore >= 13) {
             return 'vip';
         }

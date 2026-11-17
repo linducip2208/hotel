@@ -9,6 +9,9 @@ class GuestPreferenceHistory extends Model
 {
     use HasFactory;
 
+    // HH-FIX: nama tabel singular sesuai migrasi.
+    protected $table = 'guest_preference_history';
+
     protected $guarded = ['id'];
 
     protected $casts = ['confidence' => 'decimal:2'];

@@ -130,13 +130,15 @@ class TaskAutoAssignmentService
 
         $summary = [];
         foreach ($attendants as $attendant) {
-            $pending = HkTask::where('assignee_id', $attendant->id)
-                ->whereIn('status', ['pending', 'assigned'])->count();
-            $inProgress = HkTask::where('assignee_id', $attendant->id)
-                ->where('status', 'in_progress')->count();
-            $completed = HkTask::where('assignee_id', $attendant->id)
+            // HH-FIX: assignee_id menyimpan user_id (lihat autoAssign).
+            $uid = $attendant->user_id;
+            $pending = $uid ? HkTask::where('assignee_id', $uid)
+                ->whereIn('status', ['pending', 'assigned'])->count() : 0;
+            $inProgress = $uid ? HkTask::where('assignee_id', $uid)
+                ->where('status', 'in_progress')->count() : 0;
+            $completed = $uid ? HkTask::where('assignee_id', $uid)
                 ->where('status', 'done')
-                ->whereDate('updated_at', now()->toDateString())->count();
+                ->whereDate('updated_at', now()->toDateString())->count() : 0;
             $summary[] = [
                 'id' => $attendant->id,
                 'name' => $attendant->full_name,

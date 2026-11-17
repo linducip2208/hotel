@@ -82,29 +82,47 @@ class CorporateAccountService
         return round(($totalOutstanding / $account->credit_limit) * 100, 1);
     }
 
-    public function performanceReport(CorporateAccount $account): array
+    /**
+     * @param string|\Carbon\Carbon|null $from awal periode menginap (default: awal tahun berjalan)
+     * @param string|\Carbon\Carbon|null $to akhir periode menginap (default: akhir tahun berjalan)
+     */
+    public function performanceReport(CorporateAccount $account, $from = null, $to = null): array
     {
-        $bookings = $account->bookings()->with('reservation')->get();
-        $totalRevenue = $bookings->sum('rate_applied');
-        $totalDiscount = $bookings->sum('discount_amount');
+        $fromDate = $from ? Carbon::parse($from)->startOfDay() : now()->startOfYear();
+        $toDate = $to ? Carbon::parse($to)->endOfDay() : now()->endOfYear();
+
+        // HH-FIX: kecualikan cancelled/no_show + batasi periode menginap.
+        $bookings = $account->bookings()->with('reservation')
+            ->whereHas('reservation', function ($q) use ($fromDate, $toDate) {
+                $q->whereNotIn('status', ['cancelled', 'no_show'])
+                    ->whereDate('check_in', '>=', $fromDate->toDateString())
+                    ->whereDate('check_in', '<=', $toDate->toDateString());
+            })->get();
+        $totalRevenue = (float) $bookings->sum('rate_applied');
+        $totalDiscount = (float) $bookings->sum('discount_amount');
         $totalNights = 0;
         foreach ($bookings as $b) {
             if ($b->reservation) {
-                $totalNights += Carbon::parse($b->reservation->check_in)->diffInDays(Carbon::parse($b->reservation->check_out));
+                $totalNights += (int) Carbon::parse($b->reservation->check_in)->diffInDays(Carbon::parse($b->reservation->check_out));
             }
         }
 
-        $monthlyRevenue = $account->bookings()
-            ->whereHas('reservation')
-            ->whereYear('created_at', now()->year)
-            ->selectRaw('MONTH(created_at) as month, SUM(rate_applied) as revenue')
-            ->groupBy('month')->orderBy('month')
-            ->pluck('revenue', 'month')->toArray();
+        // HH-FIX: kelompok per bulan dari tanggal check-in (bukan created_at),
+        // dihitung di PHP agar portable sqlite/MySQL.
+        $monthlyRevenue = [];
+        foreach ($bookings as $b) {
+            if (! $b->reservation) {
+                continue;
+            }
+            $m = (int) Carbon::parse($b->reservation->check_in)->format('n');
+            $monthlyRevenue[$m] = ($monthlyRevenue[$m] ?? 0) + (float) $b->rate_applied;
+        }
+        ksort($monthlyRevenue);
 
         return [
             'total_bookings' => $bookings->count(),
-            'total_revenue' => (float) $totalRevenue,
-            'total_discount' => (float) $totalDiscount,
+            'total_revenue' => $totalRevenue,
+            'total_discount' => $totalDiscount,
             'total_nights' => $totalNights,
             'night_commitment_pct' => $account->nightCommitmentPct(),
             'credit_utilization_pct' => $this->creditUtilization($account),

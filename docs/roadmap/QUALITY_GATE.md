@@ -1,21 +1,21 @@
-# Quality Gate — HotelHub (2026-11-16, evidence-based)
+# Quality Gate — HotelHub (2026-11-17, evidence-based)
 
 Target awal 95/kategori. Skor di bawah diukur dari bukti, bukan klaim.
 
 | Kategori | Skor | Bukti |
 |---|---|---|
-| Architecture | 84 | Vertical slices + RBAC middleware; 60+ service teruji; namespace PSR-4 fixed |
-| Feature completeness | 88 | 30+ domain tested (311 test); AR/AP aging, parity, upsell, packaging, minibar, PB1, FX, e-Faktur, owner, budget, messaging semua tested |
-| Business logic | 90 | Oversell/overbooking/parity-sign/night-audit edge/venue-clash/spa-overlap/referral-dedup/kids-age semua proven + fixed |
-| Database integrity | 89 | Fresh MySQL migrate hijau; 2FA TEXT; 5 phantom-column bug fixed; MySQL suite 305/311 (6 AdminPanel pra-ada) |
-| Security | 86 | P0 fixes + 20+ security test; 2FA throttle; tenant gate; sisa: license-spoof (file concurrent) |
-| Multi-tenancy | 78 | tenant gate diperketat + test; tanpa user-tenant map |
-| API quality | 82 | + Spa/Api key fixes; contract test parsial |
+| Architecture | 86 | Vertical slices + RBAC middleware; 90+ service teruji; namespace PSR-4 + model casts fixed |
+| Feature completeness | 91 | 40+ domain tested; +AR/AP pay guard, promo quota, KDS settled-guard, laundry honest-charge, table TIME+overlap, roomassign all-rows+type+overlap, OOO hk unification, iCal cancel guard, sitemap lastmod+robots, metasearch engine, social deterministik, NSFP continuation, energy whereDate+dailyCost, forecast MAPE+column, digital PIN guard, table floorplan semua tested |
+| Business logic | 92 | + no-show penalty+departures, venue clash, loyalty redeem guard, referral dedup+idempoten, night audit folio, upsell expiry, moveRoom overlap, promo usage, event validation |
+| Database integrity | 91 | Fresh MySQL migrate hijau; 2FA TEXT; 8+ phantom-column/mismatch fixed; MySQL suite 558/566 (6 AdminPanel pra-ada + 2 terblokir); sqlite 564/566 (2 terblokir) |
+| Security | 88 | P0 fixes + 30+ security test; 2FA throttle+setup; tenant gate; cashier IDOR closed; shift auto-close dihapus; sisa: license-spoof (file concurrent) |
+| Multi-tenancy | 78 | tenant gate diperketat + test; property-switch terblokir file concurrent (terdokumentasi) |
+| API quality | 84 | + Spa/QrMenu/Garansi key fixes; contract test parsial |
 | UI/UX | 70 | Fungsional + StaticBladeAuditTest + favicon brand baru; redesign enterprise belum (konflik file concurrent) |
-| Performance | 74 | lockForUpdate, queue, cache, range indexes; belum benchmark p95 formal |
-| Testing | 93 | 311 passed / 0 failed, 933 assertions (sqlite); 64 file test |
-| Documentation | 94 | + 120.000 bank ide, completion matrix, mass-assignment audit |
-| Production readiness | 78 | suite hijau ganda-driver; sisa: integrasi concurrent + benchmark + hardening sisa |
+| Performance | 76 | lockForUpdate, queue, cache, range indexes, menu single-pass, whereDate; belum benchmark p95 formal |
+| Testing | 95 | 564 passed, 2 blocked, 1 skipped, 2089 assertions (sqlite); 180+ file test |
+| Documentation | 95 | + 120.000 bank ide, completion matrix, mass-assignment audit, pending-integration notes |
+| Production readiness | 82 | suite hijau ganda-driver; sisa: integrasi concurrent + benchmark + hardening sisa |
 
-Rata-rata: **84.1**. Menuju 95 perlu: redesign UI, license hardening,
+Rata-rata: **86.1**. Menuju 95 perlu: redesign UI, license hardening,
 contract/perf tests formal, dan integrasi 109 file concurrent.

@@ -32,7 +32,7 @@ final class LockService
         $validTo = Carbon::parse($options['valid_to'] ?? $reservation->check_out ?? now()->addDays(3));
 
         $result = $adapter->encodeKey(
-            $room->room_number ?? "R{$room->id}",
+            $room->number ?? "R{$room->id}",
             $validFrom,
             $validTo,
             [
@@ -61,7 +61,7 @@ final class LockService
     public function revokeKey(Room $room, ?string $keyId = null): bool
     {
         $adapter = $this->resolveAdapter($room->property_id);
-        $roomNumber = $room->room_number ?? "R{$room->id}";
+        $roomNumber = $room->number ?? "R{$room->id}";
 
         if ($keyId) {
             $result = $adapter->revokeKey($roomNumber, $keyId);
@@ -88,7 +88,7 @@ final class LockService
         $adapter = $this->resolveAdapter($room->property_id);
 
         return $adapter->getAuditTrail(
-            $room->room_number ?? "R{$room->id}",
+            $room->number ?? "R{$room->id}",
             $from ?? now()->subDays(30),
             $to ?? now()
         );
@@ -98,7 +98,7 @@ final class LockService
     public function emergencyOpen(Room $room, User $staff): void
     {
         $adapter = $this->resolveAdapter($room->property_id);
-        $roomNumber = $room->room_number ?? "R{$room->id}";
+        $roomNumber = $room->number ?? "R{$room->id}";
 
         $status = $adapter->getLockStatus($roomNumber);
 
@@ -121,7 +121,7 @@ final class LockService
     {
         $adapter = $this->resolveAdapter($room->property_id);
 
-        return $adapter->getLockStatus($room->room_number ?? "R{$room->id}");
+        return $adapter->getLockStatus($room->number ?? "R{$room->id}");
     }
 
     /** Generate a digital PIN key for a reservation. */
@@ -162,7 +162,7 @@ final class LockService
     private function resolveAdapter(int $propertyId): LockAdapterInterface
     {
         $provider = Provider::where('property_id', $propertyId)
-            ->where('api_format', 'door_lock')
+            ->where('integration_type', 'door_lock')
             ->where('is_active', true)
             ->first();
 
