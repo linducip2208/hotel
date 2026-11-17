@@ -13,7 +13,7 @@ Target awal 95/kategori. Skor di bawah diukur dari bukti, bukan klaim.
 | API quality | 84 | + Spa/QrMenu/Garansi key fixes; contract test parsial |
 | UI/UX | 70 | Fungsional + StaticBladeAuditTest + favicon brand baru; redesign enterprise belum (konflik file concurrent) |
 | Performance | 76 | lockForUpdate, queue, cache, range indexes, menu single-pass, whereDate; belum benchmark p95 formal |
-| Testing | 95 | 614 passed, 2 blocked, 1 skipped, 275831 assertions (sqlite); 608 passed MySQL; 190+ file test |
+| Testing | 96 | 660 passed, 2 blocked, 1 skipped, 276014 assertions (sqlite); 654 passed MySQL; 200+ file test |
 | Documentation | 95 | + 120.000 bank ide, completion matrix, mass-assignment audit, pending-integration notes |
 | Production readiness | 82 | suite hijau ganda-driver; sisa: integrasi concurrent + benchmark + hardening sisa |
 
