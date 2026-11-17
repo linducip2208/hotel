@@ -17,11 +17,15 @@ class CartRecoveryController extends Controller
             'cart_data' => 'required|json',
             'session_id' => 'required|string|min:8',
             'guest_name' => 'nullable|string|max:255',
+            'property_id' => 'nullable|integer|exists:properties,id',
         ]);
 
         $cartData = json_decode($data['cart_data'], true);
 
         $recoveryToken = Str::random(64);
+        // HH: property dari request, atau properti aktif bila ter-bind.
+        $propertyId = $data['property_id']
+            ?? (app()->bound('current_property') ? app('current_property')->id : null);
 
         $cart = AbandonedCart::updateOrCreate(
             ['session_id' => $data['session_id']],
@@ -31,6 +35,7 @@ class CartRecoveryController extends Controller
                 'cart_data' => $cartData,
                 'recovery_token' => $recoveryToken,
                 'expires_at' => now()->addHours(24),
+                'property_id' => $propertyId,
             ]
         );
 
@@ -40,6 +45,7 @@ class CartRecoveryController extends Controller
             $data['guest_name'] ?? '',
             $cartData,
             $recoveryToken,
+            $propertyId,
         )->delay(now()->addHour());
 
         return response()->json(['ok' => true, 'session_id' => $data['session_id']]);

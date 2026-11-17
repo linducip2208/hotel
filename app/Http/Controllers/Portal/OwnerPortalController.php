@@ -33,6 +33,15 @@ class OwnerPortalController extends Controller
         }
 
         $period = $request->query('period', now()->startOfMonth()->toDateString());
+
+        // HH-FIX: hanya pemilik tercatat yang boleh membuka dashboard portal
+        // (sebelumnya non-owner lolos lalu 500 karena key dashboard hilang).
+        $isOwner = PropertyOwner::where('property_id', $property->id)
+            ->where('user_id', Auth::id())->exists();
+        if (! $isOwner) {
+            abort(403, 'Hanya pemilik properti yang dapat mengakses portal owner.');
+        }
+
         $data = $this->ownerService->getOwnerDashboard(Auth::user(), $property);
 
         $summary = $data['summary'];

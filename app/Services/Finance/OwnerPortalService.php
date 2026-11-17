@@ -136,7 +136,14 @@ class OwnerPortalService
             ->first();
 
         if (! $owner) {
-            return ['summary' => null, 'distributions' => [], 'monthly_trend' => [], 'documents' => []];
+            return [
+                'owner' => null,
+                'ownership_pct' => 0.0,
+                'summary' => null,
+                'distributions' => collect(),
+                'monthly_trend' => [],
+                'documents' => collect(),
+            ];
         }
 
         $summary = $this->getFinancialSummary($property, now()->startOfMonth()->toDateString());

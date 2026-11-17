@@ -75,12 +75,16 @@ class FolioService
                 'mdr_amount' => $data['mdr_amount'] ?? 0,
                 'gateway_payload' => $data['gateway_payload'] ?? null,
                 'cashier_id' => $data['cashier_id'] ?? null,
+                // HH-FIX: teruskan shift_id agar kas shift bisa direkonsiliasi;
+                // status eksplisit agar model langsung konsisten.
+                'shift_id' => $data['shift_id'] ?? null,
+                'status' => \App\Models\FolioPayment::STATUS_PAID,
             ]);
 
             $folio->recalculate();
             $this->journal->postFolioPayment($folio, $payment);
 
-            return $payment;
+            return $payment->fresh();
         });
     }
 

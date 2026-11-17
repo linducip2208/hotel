@@ -28,6 +28,7 @@ class SendAbandonedCartReminderJob implements ShouldQueue
         public string $guestName,
         public array $cartData,
         public string $recoveryToken,
+        public ?int $propertyId = null,
     ) {}
 
     public function handle(NotificationDispatcher $dispatcher): void
@@ -42,13 +43,21 @@ class SendAbandonedCartReminderJob implements ShouldQueue
             return;
         }
 
+        // HH-FIX: property_id wajib untuk NotificationLog + provider per-properti.
+        $propertyId = $this->propertyId ?? $cart->property_id;
+        if (! $propertyId) {
+            Log::warning("Abandon cart reminder skipped: no property context (session {$this->sessionId}).");
+
+            return;
+        }
+
         $recoveryUrl = URL::signedRoute('booking.cart.recover', ['token' => $this->recoveryToken], now()->addHours(24));
 
         $html = $this->buildEmailHtml($recoveryUrl);
 
         try {
             $adapter = app(ProviderRegistry::class)
-                ->forFeature(null, 'mail_transactional');
+                ->forFeature($propertyId, 'mail_transactional');
 
             if ($adapter) {
                 $adapter->send($this->guestEmail, 'Your booking cart is waiting — Complete your reservation', $html);
@@ -60,6 +69,7 @@ class SendAbandonedCartReminderJob implements ShouldQueue
         }
 
         NotificationLog::create([
+            'property_id' => $propertyId,
             'channel' => 'mail',
             'event' => 'abandoned_cart',
             'recipient' => $this->guestEmail,

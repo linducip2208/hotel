@@ -26,4 +26,13 @@ class VendorContract extends Model
     {
         return $this->belongsTo(Vendor::class);
     }
+
+    /** Kontrak yang benar-benar berlaku: status aktif dan belum lewat end_date. */
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active')
+            ->where(function ($q) {
+                $q->whereNull('end_date')->orWhereDate('end_date', '>=', now()->toDateString());
+            });
+    }
 }

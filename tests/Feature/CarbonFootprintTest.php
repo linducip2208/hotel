@@ -61,16 +61,10 @@ it('accumulates CO2 per stay without duplicating re-estimates', function () {
 });
 
 it('records an offset that reduces net emissions', function () {
-    // BUG (dilaporkan, tidak diperbaiki): tabel carbon_footprints belum punya kolom
-    // offset (mis. offset_kg) dan tidak ada perhitungan net = co2e_kg - offset;
-    // SustainabilityController::dashboard hanya menjumlah co2e_kg kotor.
-    if (! Schema::hasColumn('carbon_footprints', 'offset_kg')) {
-        $this->markTestSkipped('BUG: carbon_footprints.offset_kg belum ada sehingga offset tidak bisa tercatat/mengurangi net.');
-    }
-
+    // Kolom offset_kg + accessor net tersedia (lihat migrasi offset carbon).
     $p = Property::create(['name' => 'CF3', 'slug' => 'cf-3', 'region_code' => 'ID-JK', 'total_rooms' => 5, 'is_active' => true]);
     $cf = (new CarbonCalculator)->estimateForReservation(makeStay($p, 'CF-201', 1));
     $cf->update(['offset_kg' => 10.00]);
 
-    expect((float) $cf->fresh()->co2e_kg - (float) $cf->fresh()->offset_kg)->toEqual(16.10);
+    expect((float) $cf->fresh()->net_co2e_kg)->toEqual(16.10);
 });

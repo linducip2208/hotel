@@ -33,6 +33,11 @@ class MessageThread extends Model
         return $this->hasMany(Message::class, 'thread_id');
     }
 
+    public function lastMessage()
+    {
+        return $this->hasOne(Message::class, 'thread_id')->latestOfMany();
+    }
+
     public function assignee()
     {
         return $this->belongsTo(User::class, 'assignee_id');
