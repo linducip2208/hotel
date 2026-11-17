@@ -282,7 +282,8 @@ class ReservationService
             }
 
             $room = $rr->room;
-            $ooo = $room->fo_status === 'out_of_order';
+            // HH-FIX: OOO tercatat di hk_status (bukan fo_status).
+            $ooo = $room->fo_status === 'out_of_order' || $room->hk_status === 'out_of_order';
             $checks[] = [
                 'key' => 'room_ooo_'.$room->id,
                 'label' => "Kamar {$room->number} bukan Out of Order",
@@ -791,6 +792,7 @@ class ReservationService
             ->where('room_type_id', $roomTypeId)
             ->where('is_active', true)
             ->where('fo_status', '!=', 'out_of_order')
+            ->where('hk_status', '!=', 'out_of_order')
             ->count();
 
         $assigned = ReservationRoom::where('room_type_id', $roomTypeId)
@@ -827,6 +829,7 @@ class ReservationService
                         ->where('room_type_id', $r['room_type_id'])
                         ->where('is_active', true)
                         ->where('fo_status', '!=', 'out_of_order')
+                        ->where('hk_status', '!=', 'out_of_order')
                         ->count();
 
                     Inventory::create([

@@ -49,7 +49,9 @@ class LicenseService
         if ($expiry->isPast()) {
             return 'expired';
         }
-        if ($expiry->diffInDays($now) <= 30) {
+        // HH-FIX: Carbon 3 diffInDays bertanda — pakai absolut agar izin
+        // jauh di masa depan tidak dicap expiring_soon.
+        if (abs($expiry->diffInDays($now)) <= 30) {
             return 'expiring_soon';
         }
 

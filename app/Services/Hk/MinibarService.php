@@ -39,6 +39,11 @@ class MinibarService
         $charges = [];
         foreach ($items as $item) {
             $product = MinibarProduct::findOrFail($item['product_id']);
+            // HH-FIX: produk nonaktif dilewati (tidak dikonsumsi/ditagih).
+            // Validasi HTTP sudah menolaknya lebih awal dengan pesan ramah.
+            if (! $product->is_active) {
+                continue;
+            }
             $stock = MinibarStock::where('room_id', $roomId)
                 ->where('minibar_product_id', $item['product_id'])->first();
 

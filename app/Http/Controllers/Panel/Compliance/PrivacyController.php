@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Panel\Compliance;
 
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
+use App\Models\Reservation;
 use App\Models\ReservationGuest;
 use App\Models\Review;
 use Illuminate\Http\Request;
@@ -61,9 +62,14 @@ class PrivacyController extends Controller
         $guest = Guest::where('property_id', app('current_property')->id)->findOrFail($id);
         $data = $guest->toArray();
         $data['reservations'] = $guest->reservations()->with('rooms', 'folios')->get()->toArray();
-        $data['reviews'] = Review::whereHas('reservation', fn ($q) => $q->whereIn('id',
-            ReservationGuest::where('guest_id', $guest->id)->pluck('reservation_id')
-        ))->get()->toArray();
+        // HH-FIX: reservation_guests tidak punya kolom reservation_id
+        // (relasi via reservation_rooms) — join yang benar:
+        $viaRooms = ReservationGuest::where('guest_id', $guest->id)
+            ->join('reservation_rooms', 'reservation_rooms.id', '=', 'reservation_guests.reservation_room_id')
+            ->pluck('reservation_rooms.reservation_id');
+        $viaPrimary = Reservation::where('primary_guest_id', $guest->id)->pluck('id');
+        $reservationIds = $viaRooms->concat($viaPrimary)->unique()->values();
+        $data['reviews'] = Review::whereIn('reservation_id', $reservationIds)->get()->toArray();
 
         $filename = 'data-tamu-'.$guest->id.'-'.now()->format('Ymd').'.json';
 

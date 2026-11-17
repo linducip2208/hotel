@@ -58,6 +58,11 @@ class Room extends Model
         return $this->hasMany(ReservationRoom::class);
     }
 
+    public function minibarStocks()
+    {
+        return $this->hasMany(\App\Models\MinibarStock::class);
+    }
+
     public function outOfOrderPeriods()
     {
         return $this->hasMany(OutOfOrderPeriod::class);

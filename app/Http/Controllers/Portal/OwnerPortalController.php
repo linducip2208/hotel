@@ -13,11 +13,12 @@ use Illuminate\Support\Facades\Auth;
 
 class OwnerPortalController extends Controller
 {
+    // HH-FIX: hapus $this->middleware('auth') — base Controller Laravel 11
+    // tidak punya method middleware() (fatal 500 di semua route owner-portal);
+    // proteksi auth sudah ada di grup route.
     public function __construct(
         protected OwnerPortalService $ownerService
-    ) {
-        $this->middleware('auth');
-    }
+    ) {}
 
     private function userProperty(): ?Property
     {

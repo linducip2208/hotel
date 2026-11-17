@@ -10,6 +10,7 @@ use App\Models\RoomType;
 use App\Services\Audit\AuditLogger;
 use App\Services\Fo\RoomAssignmentAiService;
 use App\Services\Fo\RoomAssignmentService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -108,7 +109,7 @@ class RoomAssignmentController extends Controller
                 ->whereIn('status', ['confirmed', 'checked_in', 'tentative']))
             ->exists();
 
-        if ($conflict || $room->fo_status === 'out_of_order') {
+        if ($conflict || $room->fo_status === 'out_of_order' || $room->hk_status === 'out_of_order') {
             return back()->withErrors(['assign' => "Kamar {$room->number} tidak tersedia untuk tanggal menginap ini."]);
         }
 
@@ -159,6 +160,25 @@ class RoomAssignmentController extends Controller
 
         if (! $rrA->room_id || ! $rrB->room_id) {
             return back()->withErrors(['swap' => 'Kedua reservasi harus sudah memiliki kamar sebelum ditukar.']);
+        }
+
+        // HH-FIX: tipe kamar harus sama + tidak boleh menimbulkan double-booking
+        // pada rentang tanggal silang.
+        if ((int) $rrA->room_type_id !== (int) $rrB->room_type_id) {
+            return back()->withErrors(['swap' => 'Tipe kamar kedua reservasi harus sama untuk ditukar.']);
+        }
+        foreach ([[$rrA, $rrB], [$rrB, $rrA]] as [$src, $dst]) {
+            $clash = ReservationRoom::where('room_id', $dst->room_id)
+                ->where('id', '!=', $src->id)
+                ->where('id', '!=', $dst->id)
+                ->whereDate('check_in', '<', Carbon::parse($src->check_out)->toDateString())
+                ->whereDate('check_out', '>', Carbon::parse($src->check_in)->toDateString())
+                ->whereHas('reservation', fn ($q) => $q->where('property_id', $propertyId)
+                    ->whereIn('status', ['confirmed', 'checked_in']))
+                ->exists();
+            if ($clash) {
+                return back()->withErrors(['swap' => 'Pertukaran menimbulkan double-booking pada tanggal tersebut.']);
+            }
         }
 
         $roomIdA = $rrA->room_id;

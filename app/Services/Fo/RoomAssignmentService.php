@@ -28,12 +28,16 @@ class RoomAssignmentService
         $checkIn = Carbon::parse($reservation->check_in);
         $checkOut = Carbon::parse($reservation->check_out);
 
+        // HH-FIX: tugaskan SEMUA baris yang belum punya kamar (bukan hanya
+        // yang pertama); kembalikan kamar pertama yang ditugaskan.
+        $firstAssigned = null;
+
         foreach ($reservation->rooms as $rr) {
             if ($rr->room_id) {
                 continue; // already assigned
             }
 
-            $candidates = $this->getAvailableRooms($propertyId, $rr->room_type_id, $checkIn, $checkOut);
+            $candidates = $this->getAvailableRooms($propertyId, $rr->room_type_id, $checkIn, $checkOut, (int) $reservation->id);
 
             if ($candidates->isEmpty()) {
                 continue;
@@ -107,11 +111,11 @@ class RoomAssignmentService
                 // Future arrival holds the room; occupied only at check-in.
                 $bestRoom->update(['fo_status' => $reservation->status === 'checked_in' ? 'occupied' : 'reserved']);
 
-                return $bestRoom;
+                $firstAssigned ??= $bestRoom->fresh();
             }
         }
 
-        return null;
+        return $firstAssigned;
     }
 
     /**
@@ -141,8 +145,26 @@ class RoomAssignmentService
         $newRoom = Room::where('property_id', $reservation->property_id)
             ->where('is_active', true)
             ->where('fo_status', '!=', 'out_of_order')
+            ->where('hk_status', '!=', 'out_of_order')
             ->lockForUpdate()
             ->findOrFail($newRoomId);
+
+        // HH-FIX: tipe kamar harus cocok + tidak ada konflik overlap tanggal.
+        if ((int) $newRoom->room_type_id !== (int) $rr->room_type_id) {
+            throw new \App\Services\Fo\ReservationValidationException('Tipe kamar tidak sesuai dengan baris reservasi.');
+        }
+        $checkIn = Carbon::parse($rr->check_in);
+        $checkOut = Carbon::parse($rr->check_out);
+        $conflict = ReservationRoom::where('room_id', $newRoomId)
+            ->where('id', '!=', $rr->id)
+            ->whereDate('check_in', '<', $checkOut->toDateString())
+            ->whereDate('check_out', '>', $checkIn->toDateString())
+            ->whereHas('reservation', fn ($q) => $q->where('property_id', $reservation->property_id)
+                ->whereIn('status', ['confirmed', 'checked_in']))
+            ->exists();
+        if ($conflict) {
+            throw new \App\Services\Fo\ReservationValidationException('Kamar sudah ditempati reservasi lain pada tanggal tersebut.');
+        }
 
         DB::transaction(function () use ($rr, $newRoomId) {
             $oldRoomId = $rr->room_id;
@@ -206,13 +228,14 @@ class RoomAssignmentService
     /**
      * Get rooms that are available (not assigned to another reservation) for a given date range and room type.
      */
-    public function getAvailableRooms(int $propertyId, int $roomTypeId, Carbon $checkIn, Carbon $checkOut): Collection
+    public function getAvailableRooms(int $propertyId, int $roomTypeId, Carbon $checkIn, Carbon $checkOut, ?int $ignoreReservationId = null): Collection
     {
         // Get all active rooms of the given type
         $rooms = Room::where('property_id', $propertyId)
             ->where('room_type_id', $roomTypeId)
             ->where('is_active', true)
             ->where('fo_status', '!=', 'out_of_order')
+            ->where('hk_status', '!=', 'out_of_order')
             ->orderBy('number')
             ->get();
 
@@ -225,7 +248,9 @@ class RoomAssignmentService
         // before our check_out AND existing check_out is after our check_in.
         // whereDate() is used because date columns may store a time suffix
         // (SQLite) — string between-comparisons silently miss those rows.
-        $occupiedRoomIds = ReservationRoom::whereHas('reservation', function ($q) use ($propertyId) {
+        // HH-FIX: kecualikan reservasi sendiri agar re-scoring tidak
+        // mengusir kamar yang sudah ditempati baris lain reservasi ini.
+        $occupiedQuery = ReservationRoom::whereHas('reservation', function ($q) use ($propertyId) {
             $q->where('property_id', $propertyId)
                 ->whereIn('status', ['confirmed', 'checked_in']);
         })
@@ -234,9 +259,11 @@ class RoomAssignmentService
             ->where(function ($q) use ($checkIn, $checkOut) {
                 $q->whereDate('check_in', '<', $checkOut->toDateString())
                     ->whereDate('check_out', '>', $checkIn->toDateString());
-            })
-            ->pluck('room_id')
-            ->unique();
+            });
+        if ($ignoreReservationId) {
+            $occupiedQuery->where('reservation_id', '!=', $ignoreReservationId);
+        }
+        $occupiedRoomIds = $occupiedQuery->pluck('room_id')->unique();
 
         return $rooms->reject(fn ($room) => $occupiedRoomIds->contains($room->id))->values();
     }

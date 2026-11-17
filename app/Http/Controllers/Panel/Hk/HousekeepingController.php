@@ -9,9 +9,11 @@ use Illuminate\Http\Request;
 
 class HousekeepingController extends Controller
 {
-    public function board()
+    public function board(Request $request)
     {
         $rooms = Room::where('property_id', app('current_property')->id)
+            // HH-FIX: dukung filter lantai (?floor=2).
+            ->when($request->query('floor'), fn ($q, $floor) => $q->where('floor', $floor))
             ->orderBy('floor')->orderBy('number')->get();
 
         return view('panel.hk.board', compact('rooms'));
@@ -25,7 +27,7 @@ class HousekeepingController extends Controller
     public function updateStatus(Request $request, int $id)
     {
         $room = Room::where('property_id', app('current_property')->id)->findOrFail($id);
-        $data = $request->validate(['status' => 'required|in:clean,dirty,inspected,out_of_order']);
+        $data = $request->validate(['status' => 'required|in:clean,dirty,cleaning,inspected,out_of_order']);
         $room->update(['hk_status' => $data['status']]);
 
         return back();

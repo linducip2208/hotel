@@ -142,7 +142,8 @@ class DashboardController extends Controller
             ['cluster' => 'Insights',   'label' => 'Settings',       'desc' => 'Property &amp; integrations',   'route' => 'panel.settings.property',          'color' => 'gray',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'],
         ];
 
-        if (! $role || in_array($role, ['admin', 'manager', 'owner'])) {
+        // HH-FIX: super_owner melihat semua modul seperti manager.
+        if (! $role || in_array($role, ['admin', 'manager', 'owner', 'super_owner'])) {
             return $allModules;
         }
 
@@ -164,16 +165,17 @@ class DashboardController extends Controller
         $today = now()->toDateString();
         $metrics = [];
 
-        $includeHk = in_array($role, ['admin', 'manager', 'owner', 'hk']);
-        $includeFo = in_array($role, ['admin', 'manager', 'owner', 'fo']);
-        $includeAcc = in_array($role, ['admin', 'manager', 'owner', 'acc']);
-        $includeKasir = in_array($role, ['admin', 'manager', 'owner', 'kasir']);
+        // HH-FIX: super_owner melihat semua metrik seperti manager.
+        $includeHk = in_array($role, ['admin', 'manager', 'owner', 'hk', 'super_owner']);
+        $includeFo = in_array($role, ['admin', 'manager', 'owner', 'fo', 'super_owner']);
+        $includeAcc = in_array($role, ['admin', 'manager', 'owner', 'acc', 'super_owner']);
+        $includeKasir = in_array($role, ['admin', 'manager', 'owner', 'kasir', 'super_owner']);
 
         if ($includeHk) {
             $metrics['hk'] = [
                 'dirty_rooms' => HkTask::where('property_id', $property->id)->whereDate('scheduled_date', $today)->where('status', 'pending')->count(),
                 'clean_rooms' => HkTask::where('property_id', $property->id)->whereDate('scheduled_date', $today)->where('status', 'done')->count(),
-                'pending_tasks' => HkTask::where('property_id', $property->id)->whereIn('status', ['pending', 'in_progress'])->count(),
+                'pending_tasks' => HkTask::where('property_id', $property->id)->whereDate('scheduled_date', $today)->whereIn('status', ['pending', 'in_progress'])->count(),
             ];
         }
 

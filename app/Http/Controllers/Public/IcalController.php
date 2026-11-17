@@ -10,7 +10,9 @@ class IcalController extends Controller
 {
     public function download(string $ref, IcalService $ical)
     {
-        $reservation = Reservation::where('ref', $ref)->firstOrFail();
+        // HH-FIX: reservasi cancelled tidak di-export (dulu 200 + CONFIRMED).
+        $reservation = Reservation::where('ref', $ref)
+            ->where('status', '!=', 'cancelled')->firstOrFail();
 
         $content = $ical->generate($reservation);
 

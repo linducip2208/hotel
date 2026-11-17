@@ -9,6 +9,7 @@ Route::middleware(['throttle:pseo', 'pseo.cache'])->group(function () {
     Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
     Route::get('/sitemap-{group}.xml', [SitemapController::class, 'group'])
         ->where('group', '[a-z-]+')->name('sitemap.group');
+    Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 });
 
 Route::middleware(['throttle:pseo', 'license', 'pseo.cache'])->group(function () {

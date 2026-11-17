@@ -19,7 +19,10 @@ class AvailabilityController extends Controller
             'adults' => ['nullable', 'integer', 'min:1', 'max:10'],
         ]);
 
-        $property = app('current_property') ?? app(PublicPropertyResolver::class)->resolve();
+        // HH-FIX: cek binding dulu — app() tanpa default melempar bila kosong.
+        $property = app()->bound('current_property')
+            ? app('current_property')
+            : app(PublicPropertyResolver::class)->resolve();
         if (! $property) {
             return response()->json(['message' => 'Property not found'], 404);
         }

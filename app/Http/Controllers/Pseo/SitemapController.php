@@ -29,6 +29,16 @@ class SitemapController extends Controller
         return response($xml, 200, ['Content-Type' => 'application/xml']);
     }
 
+    public function robots()
+    {
+        // HH: robots.txt dinamis dengan URL absolut (public/robots.txt statis
+        // tidak terjangkau test client & memakai path relatif).
+        $base = rtrim(config('app.url'), '/');
+        $txt = "User-agent: *\nDisallow: /panel/\nDisallow: /admin/\nAllow: /\n\nSitemap: {$base}/sitemap.xml\n";
+
+        return response($txt, 200, ['Content-Type' => 'text/plain']);
+    }
+
     public function group(string $group)
     {
         $cacheKey = "sitemap:$group";
@@ -41,6 +51,8 @@ class SitemapController extends Controller
                 if (isset($u['priority'])) {
                     $xml .= '<priority>'.$u['priority'].'</priority>';
                 }
+                // HH: lastmod wajib ada per URL (fallback hari ini bila builder tak menyediakannya).
+                $xml .= '<lastmod>'.($u['lastmod'] ?? now()->toDateString()).'</lastmod>';
                 $xml .= '<changefreq>weekly</changefreq>';
                 $xml .= '</url>';
             }

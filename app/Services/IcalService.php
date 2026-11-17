@@ -14,13 +14,15 @@ class IcalService
     {
         $reservation->loadMissing(['property', 'primaryGuest', 'rooms.room']);
 
-        $now = now()->format('Ymd\THis\Z');
+        // HH-FIX: DTSTAMP wajib UTC (sebelumnya waktu lokal berlabel Z);
+        // hindari escape ganda pada nama tamu.
+        $now = now('UTC')->format('Ymd\THis\Z');
         $uid = sprintf('booking-%s@%s', $reservation->ref, parse_url(config('app.url'), PHP_URL_HOST) ?: 'hotel.local');
 
         $summary = $this->escape(sprintf(
             '%s — %s',
             $reservation->property?->name ?? config('app.name'),
-            $this->escape($reservation->primaryGuest?->full_name ?? 'Guest')
+            $reservation->primaryGuest?->full_name ?? 'Guest'
         ));
 
         $location = $this->escape($this->buildLocation($reservation));

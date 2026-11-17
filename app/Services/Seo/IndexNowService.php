@@ -20,7 +20,13 @@ class IndexNowService
 
     public function __construct()
     {
-        $this->key = (string) @file_get_contents(public_path('indexnow-key.txt'));
+        // HH-FIX: trim (file key punya CRLF) + tolak key kosong eksplisit
+        // agar tidak diam-diam POST key kosong ke 4 engine.
+        $key = trim((string) @file_get_contents(public_path('indexnow-key.txt')));
+        if ($key === '') {
+            throw new \RuntimeException('IndexNow key belum dikonfigurasi (public/indexnow-key.txt kosong).');
+        }
+        $this->key = $key;
         $this->keyLocation = config('app.url').'/indexnow-key.txt';
     }
 
@@ -55,9 +61,12 @@ class IndexNowService
 
         Log::info('IndexNow: submitted '.count($urls).' URLs', $results);
 
+        // HH-FIX: success mencerminkan hasil engine (bukan selalu true).
+        $anyOk = collect($results)->contains(fn ($r) => ($r['success'] ?? false) === true);
+
         return [
-            'success' => true,
-            'submitted' => count($urls),
+            'success' => $anyOk,
+            'submitted' => $anyOk ? count($urls) : 0,
             'engines' => $results,
         ];
     }

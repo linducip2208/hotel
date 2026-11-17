@@ -28,8 +28,15 @@ class GamificationService
 
     protected function checkBadges(Employee $employee): void
     {
+        // HH-FIX: petakan departemen ke kode kategori badge (hk/fo/all).
+        $dept = strtolower((string) $employee->department);
+        $deptCode = match (true) {
+            str_contains($dept, 'housekeeping') || $dept === 'hk' => 'hk',
+            str_contains($dept, 'front office') || $dept === 'fo' => 'fo',
+            default => $employee->department,
+        };
         $badges = GamificationBadge::where('property_id', $employee->property_id)
-            ->whereIn('category', [$employee->department, 'all'])->get();
+            ->whereIn('category', [$deptCode, $employee->department, 'all'])->get();
 
         foreach ($badges as $badge) {
             $alreadyAwarded = EmployeeBadge::where('employee_id', $employee->id)
@@ -88,7 +95,7 @@ class GamificationService
                 'rank' => $rank++,
                 'name' => $p->employee->full_name,
                 'department' => $p->employee->department ?? '',
-                'points' => $p->total_points,
+                'points' => (int) $p->total_points,
                 'badges' => $badges->pluck('badge.name')->toArray(),
             ];
         }
@@ -103,8 +110,9 @@ class GamificationService
 
     public function getEmployeeStats(Employee $employee): array
     {
-        $totalPoints = EmployeePoint::where('employee_id', $employee->id)->sum('points');
-        $monthlyPoints = EmployeePoint::where('employee_id', $employee->id)
+        // HH: cast int agar konsisten sqlite/MySQL (sum() string di MySQL).
+        $totalPoints = (int) EmployeePoint::where('employee_id', $employee->id)->sum('points');
+        $monthlyPoints = (int) EmployeePoint::where('employee_id', $employee->id)
             ->where('earned_at', '>=', now()->startOfMonth())->sum('points');
         $badges = EmployeeBadge::where('employee_id', $employee->id)
             ->with('badge')->get();

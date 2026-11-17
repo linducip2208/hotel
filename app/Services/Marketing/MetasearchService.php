@@ -72,7 +72,8 @@ class MetasearchService
                 'currency' => $quote['currency'] ?? ($rate->currency ?? 'IDR'),
                 'availability' => $inv ? $inv->available : \App\Models\Room::where('property_id', $property->id)
                     ->where('room_type_id', $rate->room_type_id)->where('is_active', true)
-                    ->where('fo_status', '!=', 'out_of_order')->count(),
+                    ->where('fo_status', '!=', 'out_of_order')
+                    ->where('hk_status', '!=', 'out_of_order')->count(),
                 'check_in' => $stay->toDateString(),
                 'check_out' => $stay->copy()->addDay()->toDateString(),
             ];
