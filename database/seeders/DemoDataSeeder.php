@@ -82,6 +82,13 @@ class DemoDataSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command?->warn('DemoDataSeeder skipped: never run demo seeds in production.');
+            \Illuminate\Support\Facades\Log::warning('DemoDataSeeder blocked in production.');
+
+            return;
+        }
+
         $this->command?->info('Seeding 1 year of business-flow demo data (1000 reservations)...');
 
         $this->command?->info('Clearing existing demo data...');
@@ -101,7 +108,7 @@ class DemoDataSeeder extends Seeder
         $this->createInventory();
         $this->createGuestsAndReservations();
 
-        $this->command?->info('Done. Login at /login with superadmin@demohotel.id / password123');
+        $this->command?->info('Done. Demo users use the random password printed above (never password123).');
     }
 
     private function createPropertyAndRooms(): void
@@ -121,22 +128,22 @@ class DemoDataSeeder extends Seeder
         );
 
         $superiorPhotos = [
-            'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1600&q=80',
+            '/images/hotel/superior-1.jpg',
+            '/images/hotel/superior-2.jpg',
+            '/images/hotel/superior-3.jpg',
+            '/images/hotel/superior-4.jpg',
         ];
         $deluxePhotos = [
-            'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1600&q=80',
+            '/images/hotel/deluxe-1.jpg',
+            '/images/hotel/deluxe-2.jpg',
+            '/images/hotel/deluxe-3.jpg',
+            '/images/hotel/deluxe-4.jpg',
         ];
         $suitePhotos = [
-            'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1600&q=80',
-            'https://images.unsplash.com/photo-1602002418816-5c0aeef426aa?auto=format&fit=crop&w=1600&q=80',
+            '/images/hotel/suite-1.jpg',
+            '/images/hotel/suite-2.jpg',
+            '/images/hotel/suite-3.jpg',
+            '/images/hotel/suite-4.jpg',
         ];
 
         $this->superior = RoomType::updateOrCreate(
@@ -704,6 +711,11 @@ class DemoDataSeeder extends Seeder
      */
     private function seedDemoUsers(int $propertyId): int
     {
+        // Demo-only credentials: random per seed run, never a hardcoded default.
+        $demoPassword = Str::random(16);
+        $this->command?->warn('Demo users created with random password: '.$demoPassword);
+        \Illuminate\Support\Facades\Log::warning('DemoDataSeeder created demo users with a random password.');
+
         $demoUsers = [
             ['email' => 'superadmin@demohotel.id', 'name' => 'Super Admin',     'role' => 'super_owner'],
             ['email' => 'manager@demohotel.id',    'name' => 'Hotel Manager',   'role' => 'manager'],
@@ -723,7 +735,7 @@ class DemoDataSeeder extends Seeder
                 ['email' => $u['email']],
                 [
                     'name' => $u['name'],
-                    'password' => bcrypt('password123'),
+                    'password' => bcrypt($demoPassword),
                     'property_id' => $propertyId,
                     'is_active' => true,
                 ]
@@ -743,7 +755,7 @@ class DemoDataSeeder extends Seeder
             ['email' => 'admin@demohotel.id'],
             [
                 'name' => 'Admin Hotel',
-                'password' => bcrypt('password123'),
+                'password' => bcrypt($demoPassword),
                 'property_id' => $propertyId,
                 'is_active' => true,
             ]

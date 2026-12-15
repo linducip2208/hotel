@@ -1,340 +1,576 @@
+@php
+    $siteProperty = $property ?? (app()->bound('current_property') ? app('current_property') : null);
+    $siteName = $siteProperty?->name ?? config('app.name');
+    $siteCity = $siteProperty?->city ?? null;
+    $siteLocale = app()->getLocale();
+    try { $siteCurrency = app(\App\Services\CurrencyService::class); } catch (\Throwable) { $siteCurrency = null; }
+@endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" class="scroll-smooth">
+<html lang="{{ $siteLocale }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', $property?->name ?? config('app.name'))</title>
-    <meta name="description" content="@yield('description', ($property?->name ?? '') . ' — Hotel di ' . ($property?->city ?? 'Indonesia') . '. Reservasi online, pengalaman menginap nyaman, fasilitas lengkap.')">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#f3f3ef">
+    <title>@yield('title', $siteName)</title>
+    <meta name="description" content="@yield('description', $siteName . ' — Hotel di ' . ($siteCity ?? 'Indonesia') . '. Reservasi online, pengalaman menginap nyaman, fasilitas lengkap.')">
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=playfair-display:600,700,900|inter:300,400,500,600,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=bricolage-grotesque:400,500,600,700,800|instrument-sans:400,500,600,700&display=swap" rel="stylesheet">
     @stack('head')
     @vite(['resources/css/app.css','resources/js/app.js'])
     <style>
-        body { font-family: 'Inter', system-ui, sans-serif; }
-        .font-display { font-family: 'Playfair Display', Georgia, serif; }
+        :root {
+            --ink: #131512;
+            --ink-2: #24271f;
+            --muted: #6a6f66;
+            --muted-2: #6f746b;
+            --line: #d8d8d0;
+            --line-soft: #e8e8e1;
+            --bg: #f3f3ef;
+            --paper: #fcfcfa;
+            --accent: #de4a2c;
+            --accent-dark: #b5381f;
+            --accent-soft: #f9e7e1;
+            --font-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+            --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+            --header-h: 76px;
+        }
+        html { -webkit-text-size-adjust: 100%; }
+        body.public-body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+        .public-body .font-display { font-family: var(--font-display); }
+        .public-body :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+        .public-body .skip-link {
+            position: fixed; top: -100px; left: 16px; z-index: 100;
+            background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px;
+            font-size: 13px; font-weight: 600; transition: top .2s ease;
+        }
+        .public-body .skip-link:focus { top: 12px; }
+        [x-cloak] { display: none !important; }
+        [hidden] { display: none !important; }
+
+        /* ── Header ─────────────────────────────────────── */
+        .site-header {
+            position: fixed; inset: 0 0 auto 0; z-index: 50;
+            background: rgba(243, 243, 239, .93);
+            -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(19, 21, 18, .1);
+            color: var(--ink);
+            transition: background-color .25s ease;
+        }
+        .site-header.is-solid, .site-header.is-scrolled { background: rgba(243, 243, 239, .97); }
+        .site-header__inner {
+            max-width: 1320px; margin: 0 auto; padding: 0 20px;
+            height: var(--header-h);
+            display: flex; align-items: center; gap: 20px;
+        }
+        @media (min-width: 1024px) { .site-header__inner { padding: 0 40px; gap: 28px; } }
+        .site-brand { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; min-width: 0; }
+        .site-brand__mark {
+            width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center;
+            border-radius: 7px; color: var(--bg); background: var(--ink);
+        }
+        .site-brand__name {
+            display: block; font-family: var(--font-display); font-weight: 700;
+            font-size: 17px; line-height: 1.15; letter-spacing: -.035em; white-space: nowrap;
+            color: var(--ink); max-width: 42vw; overflow: hidden; text-overflow: ellipsis;
+        }
+        .site-brand__loc {
+            display: block; margin-top: 3px; font-size: 9.5px; font-weight: 600;
+            letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+            white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+        }
+        .site-nav { display: none; align-items: center; gap: 24px; margin-left: 18px; }
+        @media (min-width: 1100px) { .site-nav { display: flex; } }
+        .site-nav a {
+            position: relative; padding: 6px 0; font-size: 13.5px; font-weight: 500;
+            color: #454a42; text-decoration: none; white-space: nowrap; transition: color .18s ease;
+        }
+        .site-nav a::after {
+            content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+            background: var(--accent); transform: scaleX(0); transform-origin: left;
+            transition: transform .25s cubic-bezier(.32,.72,0,1);
+        }
+        .site-nav a:hover { color: var(--ink); }
+        .site-nav a:hover::after, .site-nav a[aria-current="page"]::after { transform: scaleX(1); }
+        .site-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+        .site-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+        @media (min-width: 1024px) { .site-actions { gap: 6px; } }
+
+        .site-pop { position: relative; display: none; }
+        @media (min-width: 768px) { .site-pop { display: block; } }
+        .site-pop > summary {
+            list-style: none; cursor: pointer; user-select: none;
+            display: inline-flex; align-items: center; gap: 5px;
+            min-height: 36px; padding: 0 9px; border-radius: 6px;
+            font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #4d5249;
+            transition: color .18s ease, background-color .18s ease;
+        }
+        .site-pop > summary::-webkit-details-marker { display: none; }
+        .site-pop > summary:hover, .site-pop[open] > summary { color: var(--ink); background: rgba(19, 21, 18, .06); }
+        .site-pop__panel {
+            position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px;
+            background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+            border-radius: 9px; padding: 5px;
+            box-shadow: 0 18px 40px -24px rgba(19, 21, 18, .35); z-index: 60;
+        }
+        .site-pop__panel--compact { min-width: 132px; }
+        .site-pop__panel a {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 8px 10px; border-radius: 5px; font-size: 12.5px; font-weight: 500;
+            color: #454a42; text-decoration: none; transition: background-color .15s ease;
+        }
+        .site-pop__panel a:hover { background: var(--bg); color: var(--ink); }
+        .site-pop__panel a[aria-current="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+        .site-pop__code { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--accent-dark); }
+        .site-pop__panel a[aria-current="true"] .site-pop__code { color: #f2a28e; }
+        .site-login {
+            display: none; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px;
+            font-size: 13px; font-weight: 500; color: #454a42; text-decoration: none;
+            border-radius: 6px; transition: color .18s ease;
+        }
+        @media (min-width: 640px) { .site-login { display: inline-flex; } }
+        .site-login:hover { color: var(--ink); }
+        .site-cta {
+            display: none; align-items: center; justify-content: center; gap: 10px;
+            min-height: 40px; padding: 0 6px 0 16px; border-radius: 8px;
+            background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600;
+            text-decoration: none; white-space: nowrap;
+            transition: background-color .22s cubic-bezier(.32,.72,0,1), color .22s ease;
+        }
+        @media (min-width: 640px) { .site-cta { display: inline-flex; } }
+        .site-cta__icon {
+            width: 28px; height: 28px; display: grid; place-items: center; border-radius: 5px;
+            background: var(--accent); color: var(--ink); transition: transform .25s cubic-bezier(.32,.72,0,1);
+        }
+        .site-cta:hover { background: var(--ink-2); color: #fff; }
+        .site-cta:hover .site-cta__icon { transform: translate(2px, -2px); }
+        .site-burger {
+            display: inline-grid; place-items: center; width: 40px; height: 40px;
+            border: 1px solid var(--line); border-radius: 8px; background: transparent;
+            color: var(--ink); cursor: pointer; margin-left: 2px;
+        }
+        @media (min-width: 1100px) { .site-burger { display: none; } }
+
+        .site-mobile {
+            position: fixed; inset: var(--header-h) 0 0 0; z-index: 45;
+            background: var(--bg); color: var(--ink); overflow-y: auto;
+            padding: 18px 20px 40px; border-top: 1px solid var(--line);
+        }
+        .site-mobile__nav { display: flex; flex-direction: column; }
+        .site-mobile__nav a {
+            display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+            padding: 14px 0; border-bottom: 1px solid var(--line);
+            font-family: var(--font-display); font-size: 1.75rem; font-weight: 600;
+            letter-spacing: -.04em; line-height: 1.1; color: var(--ink); text-decoration: none;
+        }
+        .site-mobile__nav a span { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: .1em; color: var(--muted-2); }
+        .site-mobile__group { margin-top: 24px; }
+        .site-mobile__label { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 10px; }
+        .site-mobile__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .site-mobile__chips a {
+            display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
+            border: 1px solid var(--line); border-radius: 6px; background: transparent;
+            font-size: 12px; font-weight: 600; color: #454a42; text-decoration: none;
+        }
+        .site-mobile__chips a[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+        .site-mobile__foot { margin-top: 28px; display: grid; gap: 8px; }
+        .site-mobile__foot .btn-primary, .site-mobile__foot .btn-ghost { width: 100%; min-height: 48px; }
+
+        /* Shared buttons (public) */
+        .btn-primary, .btn-ghost, .btn-light, .btn-outline-light {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            min-height: 46px; padding: 0 8px 0 18px; border-radius: 8px; border: 1px solid transparent;
+            font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; line-height: 1;
+            text-decoration: none; cursor: pointer; white-space: nowrap;
+            transition: background-color .22s cubic-bezier(.32,.72,0,1), color .22s ease, border-color .22s ease, transform .2s ease;
+        }
+        .btn-primary { background: var(--ink); color: var(--bg); }
+        .btn-primary:hover { background: var(--ink-2); color: #fff; }
+        .btn-primary:active, .btn-ghost:active, .btn-light:active, .btn-outline-light:active { transform: translateY(1px); }
+        .btn-ghost { background: transparent; color: var(--ink); border-color: rgba(19, 21, 18, .24); padding: 0 18px; }
+        .btn-ghost:hover { border-color: var(--ink); background: rgba(19, 21, 18, .045); color: var(--ink); }
+        .btn-light { background: var(--bg); color: var(--ink); }
+        .btn-light:hover { background: #fff; color: var(--ink); }
+        .btn-outline-light { background: transparent; color: var(--bg); border-color: rgba(243, 243, 239, .32); padding: 0 18px; }
+        .btn-outline-light:hover { background: rgba(243, 243, 239, .1); color: #fff; border-color: rgba(243, 243, 239, .6); }
+        .btn-icon {
+            width: 28px; height: 28px; display: grid; place-items: center; border-radius: 5px;
+            background: var(--accent); color: var(--ink); flex-shrink: 0;
+            transition: transform .25s cubic-bezier(.32,.72,0,1);
+        }
+        .btn-primary:hover .btn-icon, .btn-light:hover .btn-icon { transform: translate(2px, -2px); }
+        .btn-ghost .btn-icon { background: rgba(19, 21, 18, .08); color: var(--ink); }
+
+        /* ── Footer ─────────────────────────────────────── */
+        .site-footer { background: var(--ink); color: var(--bg); margin-top: 0; }
+        .site-footer a { color: inherit; text-decoration: none; transition: color .18s ease; }
+        .site-footer__inner { max-width: 1320px; margin: 0 auto; padding: 68px 20px 26px; }
+        @media (min-width: 1024px) { .site-footer__inner { padding: 84px 40px 26px; } }
+        .site-footer__top { display: grid; gap: 38px; padding-bottom: 48px; border-bottom: 1px solid rgba(243, 243, 239, .12); }
+        @media (min-width: 900px) { .site-footer__top { grid-template-columns: 1.5fr .8fr .9fr 1.2fr; gap: 52px; } }
+        .site-footer__brand { display: inline-flex; align-items: center; gap: 11px; margin-bottom: 18px; color: var(--bg); }
+        .site-footer__brand .site-brand__mark { background: var(--accent); color: var(--ink); }
+        .site-footer__brand .site-brand__name { font-size: 19px; color: var(--bg); }
+        .site-footer__brand .site-brand__loc { color: rgba(243, 243, 239, .42); }
+        .site-footer__desc { font-size: 13.5px; line-height: 1.7; color: rgba(243, 243, 239, .56); max-width: 360px; }
+        .site-footer__stars { display: flex; gap: 3px; color: var(--accent); margin-top: 18px; }
+        .site-footer__title { font-size: 10.5px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: rgba(243, 243, 239, .48); margin-bottom: 18px; }
+        .site-footer__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13.5px; color: rgba(243, 243, 239, .68); }
+        .site-footer__list a:hover { color: var(--accent); }
+        .site-footer__contact li { display: flex; align-items: flex-start; gap: 10px; }
+        .site-footer__contact svg { margin-top: 2px; color: var(--accent); }
+        .site-footer__newsletter p { font-size: 13px; line-height: 1.65; color: rgba(243, 243, 239, .56); margin-bottom: 14px; }
+        .site-footer__form { display: flex; gap: 8px; }
+        .site-footer__form input {
+            flex: 1; min-width: 0; min-height: 44px; border-radius: 8px; padding: 0 12px;
+            background: transparent; border: 1px solid rgba(243, 243, 239, .2);
+            color: var(--bg); font-size: 13px;
+        }
+        .site-footer__form input::placeholder { color: rgba(243, 243, 239, .38); }
+        .site-footer__form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(222, 74, 44, .2); }
+        .site-footer__form button {
+            min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px;
+            background: var(--accent); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer;
+            transition: background-color .2s ease;
+        }
+        .site-footer__form button:hover { background: #ef6448; }
+        .site-footer__bottom {
+            display: flex; flex-direction: column; gap: 10px; justify-content: space-between;
+            padding-top: 24px; font-size: 11.5px; color: rgba(243, 243, 239, .48);
+        }
+        @media (min-width: 768px) { .site-footer__bottom { flex-direction: row; align-items: center; } }
+        .site-footer__bottom-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+        .site-footer__bottom a:hover { color: var(--bg); }
+
+        /* Scroll reveal */
+        html.reveal-ready .reveal { opacity: 0; transform: translateY(16px); transition: opacity .65s cubic-bezier(.32,.72,0,1), transform .65s cubic-bezier(.32,.72,0,1); }
+        html.reveal-ready .reveal.is-visible { opacity: 1; transform: translateY(0); }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
-                animation-duration: 0.01ms !important;
+                animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
             }
+            html.reveal-ready .reveal { opacity: 1; transform: none; }
         }
     </style>
+    @stack('styles')
 </head>
-<body class="bg-stone-50 text-slate-800 antialiased">
+<body class="public-body antialiased" data-site-home="{{ request()->routeIs('home') ? '1' : '0' }}">
+<a class="skip-link" href="#main-content">Langsung ke konten</a>
 
-{{-- ════════════════════════ HEADER ════════════════════════ --}}
-<header x-data="{ scrolled: false, mobileOpen: false }"
-        @scroll.window="scrolled = window.scrollY > 8"
-        :class="scrolled ? 'bg-white/95 backdrop-blur shadow-sm border-slate-200' : 'bg-transparent border-transparent'"
-        class="fixed inset-x-0 top-0 z-40 border-b transition-all duration-200">
-    <div class="max-w-7xl mx-auto px-4 lg:px-8">
-        <div class="flex items-center justify-between h-16 lg:h-20">
-            {{-- Brand --}}
-            <a href="/" class="flex items-center gap-2.5 group">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+<header class="site-header" id="siteHeader" data-overlay="false">
+    <div class="site-header__inner">
+        <a href="{{ url('/') }}" class="site-brand" aria-label="{{ $siteName }} — Beranda">
+            <span class="site-brand__mark" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 21V8.5L12 4l8 4.5V21"/>
+                    <path d="M8 21v-6.5a1 1 0 011-1h6a1 1 0 011 1V21"/>
+                    <path d="M9.5 9.5h5"/>
+                </svg>
+            </span>
+            <span class="min-w-0">
+                <span class="site-brand__name">{{ $siteName }}</span>
+                <span class="site-brand__loc">{{ $siteCity ?? 'Indonesia' }}</span>
+            </span>
+        </a>
+
+        <nav class="site-nav" aria-label="Navigasi utama">
+            <a href="{{ url('/') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Beranda</a>
+            <a href="{{ url('/rooms') }}" @if(request()->routeIs('rooms.*')) aria-current="page" @endif>Kamar</a>
+            <a href="{{ url('/#fasilitas') }}">Fasilitas</a>
+            <a href="{{ url('/blog') }}" @if(request()->routeIs('blog.*')) aria-current="page" @endif>Jurnal</a>
+            <a href="{{ url('/about') }}" @if(request()->routeIs('about')) aria-current="page" @endif>Tentang</a>
+            <a href="{{ url('/contact') }}" @if(request()->routeIs('contact')) aria-current="page" @endif>Kontak</a>
+        </nav>
+
+        <div class="site-actions">
+            <details class="site-pop" data-site-pop>
+                <summary aria-label="Pilih bahasa">
+                    {{ strtoupper($siteLocale) }}
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                </summary>
+                <div class="site-pop__panel">
+                    <a href="{{ route('locale.switch', 'id') }}" @if($siteLocale === 'id') aria-current="true" @endif>
+                        <span>Bahasa Indonesia</span><span class="site-pop__code">ID</span>
+                    </a>
+                    <a href="{{ route('locale.switch', 'en') }}" @if($siteLocale === 'en') aria-current="true" @endif>
+                        <span>English</span><span class="site-pop__code">EN</span>
+                    </a>
                 </div>
-                <div class="hidden sm:block leading-tight">
-                    <p :class="scrolled ? 'text-slate-900' : 'text-white drop-shadow'" class="font-display font-bold text-lg transition-colors">{{ $property?->name ?? config('app.name') }}</p>
-                    @if($property?->city)
-                        <p :class="scrolled ? 'text-slate-500' : 'text-white/80 drop-shadow'" class="text-[10px] uppercase tracking-[0.2em] transition-colors">{{ $property->city }}</p>
-                    @endif
+            </details>
+
+            @if($siteCurrency)
+            <details class="site-pop" data-site-pop>
+                <summary aria-label="Pilih mata uang">
+                    {{ $siteCurrency->selected() }}
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                </summary>
+                <div class="site-pop__panel site-pop__panel--compact">
+                    @foreach($siteCurrency->available() as $code)
+                        <a href="{{ route('currency.switch', ['code' => $code]) }}" @if($siteCurrency->selected() === $code) aria-current="true" @endif>
+                            <span>{{ $code }}</span>
+                            @if($siteCurrency->selected() === $code)<span class="site-pop__code">Aktif</span>@endif
+                        </a>
+                    @endforeach
                 </div>
+            </details>
+            @endif
+
+            @auth
+                <a href="{{ url('/panel') }}" class="site-login">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Dashboard
+                </a>
+            @else
+                <a href="{{ route('login') }}" class="site-login">
+                    Masuk
+                </a>
+            @endauth
+
+            <a href="{{ url('/booking') }}" class="site-cta">
+                Reservasi
+                <span class="site-cta__icon" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
+                </span>
             </a>
 
-            {{-- Desktop nav --}}
-            <nav class="hidden lg:flex items-center gap-8">
-                <a href="/" :class="scrolled ? 'text-slate-700' : 'text-white/90 drop-shadow'" class="text-sm font-medium hover:text-indigo-500 transition-colors">Beranda</a>
-                <a href="/rooms" :class="scrolled ? 'text-slate-700' : 'text-white/90 drop-shadow'" class="text-sm font-medium hover:text-indigo-500 transition-colors">Kamar</a>
-                <a href="/blog" :class="scrolled ? 'text-slate-700' : 'text-white/90 drop-shadow'" class="text-sm font-medium hover:text-indigo-500 transition-colors">Blog</a>
-                <a href="/about" :class="scrolled ? 'text-slate-700' : 'text-white/90 drop-shadow'" class="text-sm font-medium hover:text-indigo-500 transition-colors">Tentang</a>
-                <a href="/contact" :class="scrolled ? 'text-slate-700' : 'text-white/90 drop-shadow'" class="text-sm font-medium hover:text-indigo-500 transition-colors">Kontak</a>
-            </nav>
-
-            {{-- Right --}}
-            <div class="flex items-center gap-2">
-                @auth
-                    <a href="{{ url('/admin') }}"
-                       :class="scrolled ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'"
-                       class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-full transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        Dashboard
-                    </a>
-                @else
-                    <a href="{{ route('login') }}"
-                       :class="scrolled ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'"
-                       class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-full transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                        Login
-                    </a>
-                @endauth
-                <div class="relative hidden sm:block" x-data="{ openLang: false }">
-                    <button @click="openLang=!openLang"
-                            :class="scrolled ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'"
-                            class="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-full transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg>
-                        {{ strtoupper(app()->getLocale()) }}
-                    </button>
-                    <div x-show="openLang" @click.outside="openLang=false" x-cloak
-                         class="absolute right-0 top-full mt-2 w-32 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden z-50">
-                        <a href="{{ route('locale.switch', 'id') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm {{ app()->getLocale() === 'id' ? 'text-indigo-700 bg-indigo-50 font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
-                            <span>🇮🇩</span> Bahasa Indonesia
-                        </a>
-                        <a href="{{ route('locale.switch', 'en') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm {{ app()->getLocale() === 'en' ? 'text-indigo-700 bg-indigo-50 font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
-                            <span>🇬🇧</span> English
-                        </a>
-                    </div>
-                </div>
-                @php $currencyService = app(\App\Services\CurrencyService::class); @endphp
-                <div class="relative hidden sm:block" x-data="{ openCur: false }">
-                    <button @click="openCur=!openCur"
-                            :class="scrolled ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'"
-                            class="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-full transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        {{ $currencyService->selected() }}
-                    </button>
-                    <div x-show="openCur" @click.outside="openCur=false" x-cloak
-                         class="absolute right-0 top-full mt-2 w-24 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden z-50">
-                        @foreach($currencyService->available() as $code)
-                        <a href="{{ route('currency.switch', ['code' => $code]) }}" class="flex items-center justify-between px-4 py-2.5 text-sm {{ $currencyService->selected() === $code ? 'text-indigo-700 bg-indigo-50 font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
-                            {{ $code }}
-                        </a>
-                        @endforeach
-                    </div>
-                </div>
-                <a href="/booking"
-                   class="hidden sm:inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-md shadow-indigo-500/30 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    Book Now
-                </a>
-                <button @click="mobileOpen = !mobileOpen"
-                        :class="scrolled ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/10'"
-                        class="lg:hidden p-2 rounded-lg transition-colors">
-                    <svg x-show="!mobileOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    <svg x-show="mobileOpen" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-        </div>
-
-        {{-- Mobile nav --}}
-        <div x-show="mobileOpen" x-cloak x-transition class="lg:hidden bg-white border-t border-slate-100 py-3 space-y-1">
-            <a href="/" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Beranda</a>
-            <a href="/rooms" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Kamar</a>
-            <a href="/blog" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Blog</a>
-            <a href="/about" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Tentang</a>
-            <a href="/contact" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Kontak</a>
-            @auth
-                <a href="{{ url('/admin') }}" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Dashboard</a>
-            @else
-                <a href="{{ route('login') }}" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">Login</a>
-            @endauth
-            <a href="{{ route('locale.switch', 'id') }}" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">🇮🇩 Bahasa Indonesia</a>
-            <a href="{{ route('locale.switch', 'en') }}" class="block px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg">🇬🇧 English</a>
-            <a href="/booking" class="block mx-2 mt-2 text-center bg-indigo-600 text-white text-sm font-semibold py-2.5 rounded-lg">Book Now</a>
+            <button type="button" class="site-burger" id="siteMenuToggle"
+                    aria-controls="siteMobileMenu" aria-expanded="false" aria-label="Buka menu navigasi">
+                <svg id="siteMenuIconOpen" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <svg id="siteMenuIconClose" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" hidden><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
         </div>
     </div>
 </header>
 
-{{-- ════════════════════════ MAIN ════════════════════════ --}}
-<main>
+<div class="site-mobile" id="siteMobileMenu" hidden>
+    <nav class="site-mobile__nav" aria-label="Navigasi seluler">
+        <a href="{{ url('/') }}">Beranda <span>01</span></a>
+        <a href="{{ url('/rooms') }}">Kamar <span>02</span></a>
+        <a href="{{ url('/#fasilitas') }}">Fasilitas <span>03</span></a>
+        <a href="{{ url('/blog') }}">Jurnal <span>04</span></a>
+        <a href="{{ url('/about') }}">Tentang <span>05</span></a>
+        <a href="{{ url('/contact') }}">Kontak <span>06</span></a>
+    </nav>
+
+    <div class="site-mobile__group">
+        <p class="site-mobile__label">Bahasa</p>
+        <div class="site-mobile__chips">
+            <a href="{{ route('locale.switch', 'id') }}" @if($siteLocale === 'id') aria-current="true" @endif>Bahasa Indonesia</a>
+            <a href="{{ route('locale.switch', 'en') }}" @if($siteLocale === 'en') aria-current="true" @endif>English</a>
+        </div>
+    </div>
+
+    @if($siteCurrency)
+    <div class="site-mobile__group">
+        <p class="site-mobile__label">Mata uang</p>
+        <div class="site-mobile__chips">
+            @foreach($siteCurrency->available() as $code)
+                <a href="{{ route('currency.switch', ['code' => $code]) }}" @if($siteCurrency->selected() === $code) aria-current="true" @endif>{{ $code }}</a>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
+    <div class="site-mobile__foot">
+        <a href="{{ url('/booking') }}" class="btn-primary">Pesan Kamar</a>
+        @auth
+            <a href="{{ url('/panel') }}" class="btn-ghost">Buka Dashboard</a>
+        @else
+            <a href="{{ route('login') }}" class="btn-ghost">Masuk ke Panel</a>
+        @endauth
+    </div>
+</div>
+
+<main id="main-content">
     @yield('content')
 </main>
 
-{{-- ════════════════════════ FOOTER ════════════════════════ --}}
-<footer class="bg-slate-900 text-slate-300 mt-16">
-    <div class="max-w-7xl mx-auto px-4 lg:px-8 py-12 lg:py-16">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
-            {{-- Brand col --}}
-            <div class="lg:col-span-2">
-                <div class="flex items-center gap-2.5 mb-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16"/></svg>
-                    </div>
-                    <p class="font-display font-bold text-xl text-white">{{ $property?->name ?? config('app.name') }}</p>
-                </div>
-                <p class="text-sm text-slate-400 max-w-md leading-relaxed">
-                    @if($property)
-                        {{ $property->description ?? 'Pengalaman menginap istimewa dengan layanan profesional di ' . ($property->city ?? 'Indonesia') . '.' }}
+<footer class="site-footer">
+    <div class="site-footer__inner">
+        <div class="site-footer__top">
+            <div>
+                <a href="{{ url('/') }}" class="site-footer__brand">
+                    <span class="site-brand__mark" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 21V8.5L12 4l8 4.5V21"/>
+                            <path d="M8 21v-6.5a1 1 0 011-1h6a1 1 0 011 1V21"/>
+                            <path d="M9.5 9.5h5"/>
+                        </svg>
+                    </span>
+                    <span>
+                        <span class="site-brand__name">{{ $siteName }}</span>
+                        <span class="site-brand__loc">{{ $siteCity ?? 'Indonesia' }}</span>
+                    </span>
+                </a>
+                <p class="site-footer__desc">
+                    @if($siteProperty?->description)
+                        {{ $siteProperty->description }}
                     @else
-                        Pengalaman menginap istimewa dengan layanan profesional.
+                        Ruang istirahat yang tenang dengan pelayanan personal, dirancang untuk perjalanan yang berkesan di {{ $siteCity ?? 'Indonesia' }}.
                     @endif
                 </p>
-                @if($property?->star_rating)
-                    <div class="flex items-center gap-1 mt-3">
-                        @for($i = 0; $i < $property->star_rating; $i++)
-                            <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                @if($siteProperty?->star_rating)
+                    <div class="site-footer__stars" aria-label="Rating {{ $siteProperty->star_rating }} bintang">
+                        @for($i = 0; $i < $siteProperty->star_rating; $i++)
+                            <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                         @endfor
                     </div>
                 @endif
-
-                {{-- Newsletter signup --}}
-                <form method="POST" action="{{ route('newsletter.subscribe') }}" class="mt-6 max-w-md">
-                    @csrf
-                    <p class="text-xs font-semibold text-white uppercase tracking-[0.18em] mb-2">Dapatkan Penawaran Khusus</p>
-                    <div class="flex gap-2">
-                        <input type="email" name="email" required placeholder="Email Anda"
-                               class="flex-1 rounded-lg bg-white/10 border border-white/15 text-sm text-white placeholder:text-slate-400 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <button class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">Daftar</button>
-                    </div>
-                </form>
             </div>
 
-            {{-- Quick links --}}
             <div>
-                <p class="text-xs font-semibold text-white uppercase tracking-[0.18em] mb-4">Navigasi</p>
-                <ul class="space-y-2.5 text-sm">
-                    <li><a href="/" class="text-slate-400 hover:text-white transition-colors">Beranda</a></li>
-                    <li><a href="/rooms" class="text-slate-400 hover:text-white transition-colors">Kamar &amp; Tarif</a></li>
-                    <li><a href="/blog" class="text-slate-400 hover:text-white transition-colors">Blog</a></li>
-                    <li><a href="/booking" class="text-slate-400 hover:text-white transition-colors">Reservasi</a></li>
-                    <li><a href="/about" class="text-slate-400 hover:text-white transition-colors">Tentang Kami</a></li>
-                    <li><a href="/contact" class="text-slate-400 hover:text-white transition-colors">Kontak</a></li>
+                <p class="site-footer__title">Jelajahi</p>
+                <ul class="site-footer__list">
+                    <li><a href="{{ url('/rooms') }}">Kamar &amp; Tarif</a></li>
+                    <li><a href="{{ url('/#fasilitas') }}">Fasilitas</a></li>
+                    <li><a href="{{ url('/booking') }}">Reservasi</a></li>
+                    <li><a href="{{ url('/blog') }}">Jurnal</a></li>
+                    <li><a href="{{ url('/about') }}">Tentang Kami</a></li>
+                    <li><a href="{{ url('/contact') }}">Kontak</a></li>
                     @php $footerPages = \App\Models\CmsPage::where('is_published', true)->where('show_in_footer', true)->orderBy('sort_order')->get(); @endphp
                     @foreach($footerPages as $footerPage)
-                        <li><a href="{{ route('page.show', $footerPage->slug) }}" class="text-slate-400 hover:text-white transition-colors">{{ $footerPage->title }}</a></li>
+                        <li><a href="{{ route('page.show', $footerPage->slug) }}">{{ $footerPage->title }}</a></li>
                     @endforeach
                     @auth
-                        <li><a href="{{ url('/admin') }}" class="text-slate-400 hover:text-white transition-colors">Dashboard</a></li>
+                        <li><a href="{{ url('/panel') }}">Dashboard</a></li>
                     @else
-                        <li><a href="{{ route('login') }}" class="text-slate-400 hover:text-white transition-colors">Login Staff</a></li>
+                        <li><a href="{{ route('login') }}">Login Staf</a></li>
                     @endauth
                 </ul>
             </div>
 
-            {{-- Contact --}}
             <div>
-                <p class="text-xs font-semibold text-white uppercase tracking-[0.18em] mb-4">Hubungi Kami</p>
-                <ul class="space-y-2.5 text-sm">
-                    @if($property?->address_line1)
-                        <li class="flex items-start gap-2">
-                            <svg class="w-4 h-4 mt-0.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            <span class="text-slate-400">{{ $property->address_line1 }}{{ $property->city ? ', ' . $property->city : '' }}</span>
+                <p class="site-footer__title">Kunjungi Kami</p>
+                <ul class="site-footer__list site-footer__contact">
+                    @if($siteProperty?->address_line1)
+                        <li>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span>{{ $siteProperty->address_line1 }}{{ $siteCity ? ', ' . $siteCity : '' }}</span>
                         </li>
                     @endif
-                    @if($property?->phone)
-                        <li class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                            <a href="tel:{{ $property->phone }}" class="text-slate-400 hover:text-white transition-colors">{{ $property->phone }}</a>
+                    @if($siteProperty?->phone)
+                        <li>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                            <a href="tel:{{ $siteProperty->phone }}">{{ $siteProperty->phone }}</a>
                         </li>
                     @endif
-                    @if($property?->email)
-                        <li class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                            <a href="mailto:{{ $property->email }}" class="text-slate-400 hover:text-white transition-colors">{{ $property->email }}</a>
+                    @if($siteProperty?->email)
+                        <li>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            <a href="mailto:{{ $siteProperty->email }}">{{ $siteProperty->email }}</a>
                         </li>
                     @endif
                 </ul>
             </div>
+
+            <div class="site-footer__newsletter">
+                <p class="site-footer__title">Surat Kabar Tamu</p>
+                <p>Penawaran langsung, musim terbaik untuk berkunjung, dan cerita dari {{ $siteCity ?? 'kota kami' }} — sesekali saja.</p>
+                <form method="POST" action="{{ route('newsletter.subscribe') }}">
+                    @csrf
+                    <label for="footer-newsletter-email" class="sr-only">Alamat email</label>
+                    <div class="site-footer__form">
+                        <input id="footer-newsletter-email" type="email" name="email" required autocomplete="email" placeholder="nama@email.com">
+                        <button type="submit">Daftar</button>
+                    </div>
+                </form>
+            </div>
         </div>
 
-        <div class="border-t border-white/10 pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-            <p>&copy; {{ now()->year }} {{ $property?->name ?? config('app.name') }}. All rights reserved.</p>
-            <div class="flex items-center gap-4">
-                <a href="/privacy" class="hover:text-white transition-colors">Privacy</a>
-                <a href="/terms" class="hover:text-white transition-colors">Terms</a>
-                <span class="text-slate-700">·</span>
-                <span>Powered by Hotel HMS</span>
+        <div class="site-footer__bottom">
+            <p>&copy; {{ now()->year }} {{ $siteName }}. Seluruh hak cipta dilindungi.</p>
+            <div class="site-footer__bottom-links">
+                <a href="{{ url('/privacy') }}">Privasi</a>
+                <a href="{{ url('/terms') }}">Ketentuan</a>
+                <a href="{{ url('/docs') }}">Dokumentasi &amp; Source Code</a>
+                <span>Powered by HotelHub HMS</span>
             </div>
         </div>
     </div>
 </footer>
 
-{{-- ════════════════════════ SOURCE CODE PURCHASE POPUP ════════════════════════ --}}
-<div id="sc-badge"
-     style="position:fixed;bottom:24px;right:24px;z-index:9999;display:none;cursor:pointer;"
-     onclick="document.getElementById('sc-popup').style.display='flex';this.style.display='none';"
-     title="Info source code">
-    <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:50px;padding:10px 18px;
-                font-size:13px;font-weight:600;box-shadow:0 4px 20px rgba(79,70,229,.45);
-                display:flex;align-items:center;gap:8px;
-                animation:sc-bounce 2.5s infinite;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-        </svg>
-        Source Code
-    </div>
-</div>
+<script nonce="{{ $cspNonce ?? '' }}">
+(function () {
+    var html = document.documentElement;
+    var header = document.getElementById('siteHeader');
+    var isOverlay = header && header.dataset.overlay === 'true';
 
-<div id="sc-popup"
-     style="position:fixed;bottom:24px;right:24px;z-index:9999;display:none;flex-direction:column;
-            width:320px;border-radius:20px;overflow:hidden;
-            box-shadow:0 20px 60px rgba(0,0,0,.18),0 4px 16px rgba(79,70,229,.2);
-            animation:sc-slidein .35s cubic-bezier(.22,.68,0,1.2) both;">
-    <div style="background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);padding:18px 20px 14px;position:relative;">
-        <button onclick="scDismiss()"
-                style="position:absolute;top:12px;right:14px;background:rgba(255,255,255,.15);
-                       border:none;color:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;
-                       font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;"
-                aria-label="Close">×</button>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <div style="background:rgba(255,255,255,.15);border-radius:12px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-                </svg>
-            </div>
-            <div>
-                <p style="margin:0;font-size:15px;font-weight:700;color:#fff;">Hotel HMS Source Code</p>
-                <p style="margin:2px 0 0;font-size:12px;color:rgba(255,255,255,.75);">Laravel 11 · Full Stack</p>
-            </div>
-        </div>
-    </div>
-    <div style="background:#fff;padding:18px 20px 20px;">
-        <p style="margin:0 0 12px;font-size:13.5px;color:#374151;line-height:1.55;">
-            Dapatkan <strong>source code lengkap</strong> sistem manajemen hotel ini —
-            termasuk Front Office, POS, Accounting, Channel Manager, RMS, dan 17 modul lainnya.
-        </p>
-        <div style="background:#f5f3ff;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
-            <p style="margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#6d28d9;">✦ Yang Kamu Dapat</p>
-            <ul style="margin:0;padding-left:16px;font-size:12.5px;color:#4b5563;line-height:1.8;">
-                <li>Source code Laravel 11 + 341 PHP files</li>
-                <li>141 Blade views + Tailwind UI system</li>
-                <li>46 migrations, 130 Eloquent models</li>
-                <li>BYOK integrations (AI/Payment/SMS/Channel)</li>
-                <li>Pest 84/84 test suite + full docs</li>
-            </ul>
-        </div>
-        <a href="/docs.html" target="_blank" rel="noopener"
-           style="display:flex;align-items:center;justify-content:center;gap:8px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;text-decoration:none;margin-bottom:8px;transition:all .15s;"
-           onmouseover="this.style.background='#e0e7ff';this.style.borderColor='#a5b4fc';"
-           onmouseout="this.style.background='#eef2ff';this.style.borderColor='#c7d2fe';">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-            Baca Panduan Lengkap (Docs)
-        </a>
-        <a href="https://wa.me/62081296052010?text=Halo%2C+saya+tertarik+dengan+source+code+Hotel+HMS+Laravel.+Boleh+info+lebih+lanjut%3F"
-           target="_blank" rel="noopener"
-           style="display:flex;align-items:center;justify-content:center;gap:8px;background:#25d366;color:#fff;border-radius:12px;padding:11px 16px;font-size:13.5px;font-weight:700;text-decoration:none;margin-bottom:8px;transition:background .15s;"
-           onmouseover="this.style.background='#1fba59'" onmouseout="this.style.background='#25d366'">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            Chat di WhatsApp
-        </a>
-        <p style="text-align:center;font-size:12px;color:#9ca3af;margin:0;">📞 <strong style="color:#374151;">081296052010</strong> · Respon cepat</p>
-    </div>
-</div>
+    function updateHeader() {
+        if (!header) return;
+        if (!isOverlay || window.scrollY > 16) header.classList.add('is-solid');
+        else header.classList.remove('is-solid');
+        header.classList.toggle('is-scrolled', window.scrollY > 8);
+    }
+    updateHeader();
+    window.addEventListener('scroll', updateHeader, { passive: true });
 
-<style>
-@keyframes sc-slidein { from { opacity:0; transform:translateY(24px) scale(.95); } to { opacity:1; transform:translateY(0) scale(1); } }
-@keyframes sc-bounce  { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
-[x-cloak] { display: none !important; }
-</style>
+    var toggle = document.getElementById('siteMenuToggle');
+    var menu = document.getElementById('siteMobileMenu');
+    var iconOpen = document.getElementById('siteMenuIconOpen');
+    var iconClose = document.getElementById('siteMenuIconClose');
 
-<script>
-(function() {
-    var DISMISS_KEY = 'sc_popup_dismissed_v1';
-    var popup = document.getElementById('sc-popup');
-    var badge = document.getElementById('sc-badge');
-    if (localStorage.getItem(DISMISS_KEY)) { popup.style.display = 'none'; badge.style.display = 'block'; return; }
-    setTimeout(function() { popup.style.display = 'flex'; }, 2500);
+    function setMenu(open) {
+        if (!toggle || !menu) return;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+        menu.hidden = !open;
+        document.body.style.overflow = open ? 'hidden' : '';
+        if (iconOpen) iconOpen.hidden = open;
+        if (iconClose) iconClose.hidden = !open;
+    }
+    if (toggle && menu) {
+        toggle.addEventListener('click', function () { setMenu(menu.hidden); });
+        menu.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () { setMenu(false); });
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 1100 && !menu.hidden) setMenu(false);
+        });
+    }
+
+    var pops = Array.prototype.slice.call(document.querySelectorAll('[data-site-pop]'));
+    pops.forEach(function (pop) {
+        pop.addEventListener('toggle', function () {
+            if (pop.open) pops.forEach(function (other) { if (other !== pop) other.open = false; });
+        });
+    });
+    document.addEventListener('click', function (event) {
+        pops.forEach(function (pop) {
+            if (pop.open && !pop.contains(event.target)) pop.open = false;
+        });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            pops.forEach(function (pop) { pop.open = false; });
+            if (menu && !menu.hidden) setMenu(false);
+        }
+    });
+
+    var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+    if (revealEls.length && 'IntersectionObserver' in window) {
+        html.classList.add('reveal-ready');
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+        revealEls.forEach(function (el) { observer.observe(el); });
+    }
 })();
-function scDismiss() {
-    document.getElementById('sc-popup').style.display = 'none';
-    document.getElementById('sc-badge').style.display = 'block';
-    localStorage.setItem('sc_popup_dismissed_v1', '1');
-}
 </script>
-
+@stack('scripts')
 </body>
 </html>

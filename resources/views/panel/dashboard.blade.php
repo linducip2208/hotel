@@ -1,444 +1,866 @@
 @extends('panel.layout')
 @section('title', 'Dashboard')
-@section('content')
 
+@push('styles')
+<style>
+    :root {
+        --d-ink: #131512; --d-ink-soft: #363b33; --d-muted: #6a6f66; --d-muted-2: #6f746b;
+        --d-line: #d8d8d0; --d-line-soft: #e8e8e1; --d-bg: #f3f3ef; --d-paper: #fcfcfa;
+        --d-accent: #de4a2c; --d-accent-dark: #b5381f; --d-accent-soft: #f9e7e1;
+    }
+    .dash-wrap { max-width: 1460px; margin: 0 auto; display: grid; gap: 22px; }
+    .dash-display { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; }
+
+    /* Header */
+    .dash-head { display: flex; flex-direction: column; gap: 16px; padding: 4px 2px 0; }
+    @media (min-width: 1024px) { .dash-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 28px; } }
+    .dash-head__date { display: flex; align-items: center; gap: 9px; font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--d-muted-2); margin-bottom: 9px; }
+    .dash-head__date::before { content: ''; width: 18px; height: 1px; background: var(--d-ink); }
+    .dash-head h1 { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-weight: 600; font-size: clamp(1.85rem, 2.9vw, 2.5rem); line-height: 1.02; letter-spacing: -.055em; color: var(--d-ink); margin: 0; }
+    .dash-head__sub { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--d-muted); }
+    .dash-head__sub strong { color: var(--d-ink); font-weight: 600; }
+    .dash-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .dash-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--d-line); background: transparent; color: var(--d-ink); font-family: 'Instrument Sans', sans-serif; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .2s cubic-bezier(.32,.72,0,1), border-color .2s ease, color .2s ease; }
+    .dash-btn:hover { background: rgba(19,21,18,.05); border-color: rgba(19,21,18,.32); color: var(--d-ink); }
+    .dash-btn--primary { background: var(--d-ink); border-color: var(--d-ink); color: var(--d-bg); }
+    .dash-btn--primary:hover { background: var(--d-accent); border-color: var(--d-accent); color: var(--d-ink); }
+
+    /* KPI strip */
+    .dash-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 14px; overflow: hidden; }
+    @media (min-width: 1160px) { .dash-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .kpi-card { display: flex; flex-direction: column; padding: 20px 22px 18px; border-right: 1px solid var(--d-line-soft); border-bottom: 1px solid var(--d-line-soft); background: transparent; color: inherit; text-decoration: none; min-width: 0; transition: background-color .2s ease; }
+    .kpi-card:nth-child(2n) { border-right: 0; }
+    .kpi-card:nth-last-child(-n+2) { border-bottom: 0; }
+    @media (min-width: 1160px) {
+        .kpi-card { border-bottom: 0; border-right: 1px solid var(--d-line-soft); }
+        .kpi-card:nth-child(2n) { border-right: 1px solid var(--d-line-soft); }
+        .kpi-card:nth-child(4) { border-right: 0; }
+    }
+    a.kpi-card:hover { background: rgba(243,243,239,.7); color: inherit; }
+    .kpi-card__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .kpi-card__icon { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; background: var(--d-bg); color: var(--d-ink); }
+    .kpi-card__icon--green, .kpi-card__icon--blue, .kpi-card__icon--amber { background: var(--d-bg); color: var(--d-ink); }
+    .kpi-card__icon--clay { background: var(--d-accent-soft); color: var(--d-accent-dark); }
+    .kpi-card__tag { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--d-muted-2); white-space: nowrap; }
+    .kpi-card__value { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: clamp(2.15rem, 2.9vw, 2.7rem); font-weight: 500; line-height: .95; color: var(--d-ink); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .kpi-card__label { font-size: 12px; color: var(--d-muted); margin-top: 7px; }
+    .kpi-card__foot { display: inline-flex; align-items: center; gap: 5px; margin-top: 13px; font-size: 11.5px; font-weight: 600; color: var(--d-accent-dark); width: fit-content; border-bottom: 1px solid transparent; transition: border-color .2s ease; }
+    a.kpi-card:hover .kpi-card__foot { border-color: var(--d-accent); }
+    a.kpi-card .kpi-card__foot svg { transition: transform .25s cubic-bezier(.32,.72,0,1); }
+    a.kpi-card:hover .kpi-card__foot svg { transform: translateX(2px); }
+
+    /* Bento */
+    .dash-bento { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1180px) { .dash-bento { grid-template-columns: minmax(0, 1.62fr) minmax(320px, .82fr); gap: 18px; } }
+    .dash-card { background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 14px; overflow: hidden; box-shadow: none; }
+    .dash-card__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 0; }
+    .dash-card__eyebrow { font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--d-muted-2); margin-bottom: 6px; }
+    .dash-card__title { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 21px; font-weight: 600; color: var(--d-ink); margin: 0; line-height: 1.1; letter-spacing: -.035em; }
+    .dash-card__sub { margin: 5px 0 0; font-size: 11.5px; color: var(--d-muted-2); }
+    .dash-link { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--d-ink); text-decoration: none; padding: 4px 0; border-bottom: 1px solid transparent; transition: border-color .2s ease, color .2s ease; white-space: nowrap; }
+    .dash-link:hover { color: var(--d-accent-dark); border-color: var(--d-accent); }
+    .trend-legend { display: flex; align-items: center; gap: 14px; font-size: 10.5px; color: var(--d-muted); }
+    .trend-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .trend-legend i { display: inline-block; }
+    .trend-legend .swatch-occ { width: 9px; height: 9px; border-radius: 2px; background: var(--d-ink); }
+    .trend-legend .swatch-rev { width: 14px; height: 2px; border-radius: 99px; background: var(--d-accent); }
+    .trend-chart { padding: 8px 12px 0; }
+    .trend-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .trend-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--d-line-soft); margin-top: 4px; }
+    .trend-stat { padding: 14px 22px 16px; border-right: 1px solid var(--d-line-soft); }
+    .trend-stat:last-child { border-right: 0; }
+    .trend-stat__label { font-size: 10.5px; font-weight: 500; color: var(--d-muted-2); margin-bottom: 4px; }
+    .trend-stat__value { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 18px; font-weight: 600; color: var(--d-ink); line-height: 1.15; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .trend-stat__hint { font-size: 10.5px; color: var(--d-muted-2); margin-top: 3px; }
+
+    .occ-card { position: relative; display: flex; flex-direction: column; background: var(--d-ink); color: var(--d-bg); border-color: var(--d-ink); }
+    .occ-card__inner { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; padding: 20px 22px 20px; }
+    .occ-card .dash-card__eyebrow { color: #f38d77; }
+    .occ-card .dash-card__title { color: var(--d-bg); }
+    .occ-card .dash-card__sub { color: rgba(243,243,239,.52); }
+    .occ-card__live { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px; border: 1px solid rgba(243,243,239,.18); background: transparent; color: var(--d-bg); font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    .occ-card__live i { width: 5px; height: 5px; border-radius: 99px; background: #f38d77; }
+    .occ-gauge { display: flex; align-items: center; gap: 20px; padding: 22px 0 20px; }
+    .occ-ring { width: 132px; height: 132px; flex-shrink: 0; }
+    .occ-ring__track { fill: none; stroke: rgba(243,243,239,.14); stroke-width: 8; }
+    .occ-ring__value { fill: none; stroke: var(--d-accent); stroke-width: 8; stroke-linecap: butt; transition: stroke-dashoffset .8s cubic-bezier(.32,.72,0,1); }
+    .occ-gauge__pct { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 2.45rem; font-weight: 500; line-height: .95; color: var(--d-bg); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+    .occ-gauge__pct small { font-family: 'Instrument Sans', sans-serif; font-size: 12px; font-weight: 500; color: var(--d-accent); margin-left: 2px; }
+    .occ-gauge__caption { margin-top: 8px; font-size: 11.5px; color: rgba(243,243,239,.58); line-height: 1.6; }
+    .occ-gauge__caption strong { color: var(--d-bg); font-weight: 600; }
+    .occ-revenue { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid rgba(243,243,239,.14); }
+    .occ-revenue__label { font-size: 10px; font-weight: 500; color: rgba(243,243,239,.48); margin-bottom: 4px; }
+    .occ-revenue__value { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 1.65rem; font-weight: 500; color: var(--d-bg); line-height: 1.05; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .occ-revenue__note { font-size: 10.5px; color: rgba(243,243,239,.42); white-space: nowrap; padding-bottom: 3px; }
+    .occ-metrics { display: grid; grid-template-columns: 1fr 1fr; margin-top: auto; padding-top: 14px; }
+    .occ-metric { padding: 0; }
+    .occ-metric + .occ-metric { padding-left: 16px; border-left: 1px solid rgba(243,243,239,.14); }
+    .occ-metric__label { font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(243,243,239,.42); margin-bottom: 4px; }
+    .occ-metric__value { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 17px; font-weight: 500; color: var(--d-bg); line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+    /* Team strip */
+    .team-grid { display: grid; grid-template-columns: 1fr; gap: 0; background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 14px; overflow: hidden; }
+    @media (min-width: 640px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1180px) { .team-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .team-card { display: flex; flex-direction: column; padding: 18px 20px 17px; background: transparent; border-right: 1px solid var(--d-line-soft); border-bottom: 1px solid var(--d-line-soft); border-radius: 0; box-shadow: none; text-decoration: none; color: inherit; min-width: 0; transition: background-color .2s ease; }
+    .team-card:nth-child(2n) { border-right: 0; }
+    .team-card:nth-last-child(-n+2) { border-bottom: 0; }
+    @media (min-width: 1180px) {
+        .team-card { border-bottom: 0; border-right: 1px solid var(--d-line-soft); }
+        .team-card:nth-child(2n) { border-right: 1px solid var(--d-line-soft); }
+        .team-card:nth-child(4) { border-right: 0; }
+    }
+    a.team-card:hover { background: rgba(243,243,239,.65); color: inherit; }
+    .team-card__head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .team-card__icon { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; background: var(--d-bg); color: var(--d-ink); }
+    .team-card:nth-child(even) .team-card__icon { background: var(--d-bg); color: var(--d-ink); }
+    .team-card__name { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 14.5px; font-weight: 600; color: var(--d-ink); line-height: 1.2; letter-spacing: -.025em; }
+    .team-card__sub { font-size: 10.5px; color: var(--d-muted-2); margin-top: 2px; }
+    .team-card__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: auto; }
+    .team-card__metrics--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .team-metric__value { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 19px; font-weight: 500; color: var(--d-ink); line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .team-metric__value--money { font-size: 14.5px; }
+    .team-metric__label { font-size: 10.5px; color: var(--d-muted-2); margin-top: 4px; line-height: 1.35; }
+
+    /* Approvals */
+    .approval-list { display: grid; gap: 10px; }
+    .approval-item { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--d-line); border-left: 2px solid var(--d-accent); background: var(--d-paper); }
+    @media (min-width: 720px) { .approval-item { flex-direction: row; align-items: center; justify-content: space-between; } }
+    .approval-item__title { font-size: 13px; font-weight: 600; color: var(--d-ink); margin: 0 0 3px; }
+    .approval-item__meta { font-size: 10.5px; color: var(--d-muted-2); margin: 0; display: flex; align-items: center; gap: 5px; }
+    .approval-item__actions { display: flex; gap: 7px; flex-shrink: 0; }
+    .approval-btn { min-height: 34px; padding: 0 13px; border-radius: 7px; font-family: 'Instrument Sans', sans-serif; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
+    .approval-btn--yes { background: var(--d-ink); border: 1px solid var(--d-ink); color: var(--d-bg); }
+    .approval-btn--yes:hover { background: var(--d-accent); border-color: var(--d-accent); color: var(--d-ink); }
+    .approval-btn--no { background: transparent; border: 1px solid var(--d-line); color: var(--d-muted); }
+    .approval-btn--no:hover { border-color: var(--d-ink); color: var(--d-ink); }
+
+    /* Movements */
+    .movement-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1000px) { .movement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
+    .movement-card { background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: none; }
+    .movement-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--d-line-soft); }
+    .movement-card__title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .movement-card__icon { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; background: var(--d-bg); color: var(--d-ink); }
+    .movement-card__icon--in, .movement-card__icon--out { background: var(--d-bg); color: var(--d-ink); }
+    .movement-card__title { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 17px; font-weight: 600; color: var(--d-ink); margin: 0; line-height: 1.15; letter-spacing: -.03em; }
+    .movement-card__count { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 5px; background: var(--d-bg); color: var(--d-muted); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .movement-list { list-style: none; margin: 0; padding: 0; }
+    .movement-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--d-line-soft); transition: background-color .18s ease; }
+    .movement-row:last-child { border-bottom: 0; }
+    .movement-row:hover { background: rgba(243,243,239,.65); }
+    .movement-avatar { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; flex-shrink: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 11.5px; font-weight: 600; color: var(--d-bg); background: var(--d-ink); }
+    .movement-avatar--out { background: var(--d-bg); color: var(--d-ink); border: 1px solid var(--d-line); }
+    .movement-info { flex: 1; min-width: 0; }
+    .movement-name { font-size: 12.5px; font-weight: 600; color: var(--d-ink); margin: 0 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .movement-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 10.5px; color: var(--d-muted-2); margin: 0; }
+    .movement-meta code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; color: var(--d-muted); background: transparent; padding: 0; }
+    .movement-balance { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .movement-balance--due { color: var(--d-accent-dark); }
+    .movement-balance--clear { color: var(--d-muted); }
+    .movement-action { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--d-line); background: transparent; font-size: 11px; font-weight: 600; color: var(--d-ink); text-decoration: none; white-space: nowrap; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+    .movement-action:hover { background: var(--d-ink); border-color: var(--d-ink); color: var(--d-bg); }
+    .movement-card__foot { margin-top: auto; padding: 11px 20px; border-top: 1px solid var(--d-line-soft); display: flex; justify-content: flex-end; background: transparent; }
+    .dash-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 34px 24px; text-align: center; }
+    .dash-empty__icon { width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; background: var(--d-bg); border: 1px solid var(--d-line); color: var(--d-muted-2); margin-bottom: 3px; }
+    .dash-empty h3 { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: 17px; font-weight: 600; color: var(--d-ink); margin: 0; letter-spacing: -.025em; }
+    .dash-empty p { font-size: 11.5px; line-height: 1.6; color: var(--d-muted-2); margin: 0; max-width: 300px; }
+    .dash-empty a { margin-top: 6px; }
+
+    /* Module directory */
+    .directory { background: var(--d-paper); border: 1px solid var(--d-line); border-radius: 14px; overflow: hidden; box-shadow: none; }
+    .directory__head { display: flex; flex-direction: column; gap: 14px; padding: 22px 22px 18px; border-bottom: 1px solid var(--d-line-soft); }
+    @media (min-width: 900px) { .directory__head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 24px; } }
+    .directory__search { position: relative; width: 100%; max-width: 320px; flex-shrink: 0; }
+    .directory__search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--d-muted-2); pointer-events: none; }
+    .directory__search input { width: 100%; min-height: 38px; padding: 0 12px 0 35px; border-radius: 8px; border: 1px solid var(--d-line); background: var(--d-bg); font-family: 'Instrument Sans', sans-serif; font-size: 12.5px; color: var(--d-ink); transition: border-color .18s ease, background-color .18s ease; }
+    .directory__search input::placeholder { color: var(--d-muted-2); }
+    .directory__search input:focus { outline: none; border-color: rgba(19,21,18,.4); background: var(--d-paper); }
+    .directory__filters { display: flex; gap: 22px; padding: 0 22px; overflow-x: auto; border-bottom: 1px solid var(--d-line-soft); scrollbar-width: none; background: transparent; }
+    .directory__filters::-webkit-scrollbar { display: none; }
+    .directory__filter { flex-shrink: 0; padding: 13px 0 11px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; font-family: 'Instrument Sans', sans-serif; font-size: 12px; font-weight: 500; color: var(--d-muted); cursor: pointer; white-space: nowrap; transition: color .18s ease, border-color .18s ease; }
+    .directory__filter:hover { color: var(--d-ink); }
+    .directory__filter.is-active { color: var(--d-ink); font-weight: 600; border-bottom-color: var(--d-accent); }
+    .directory__body { padding: 4px 22px 20px; }
+    .module-group { padding-top: 20px; }
+    .module-group__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .module-group__title { font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--d-muted-2); margin: 0; white-space: nowrap; }
+    .module-group__line { flex: 1; height: 1px; background: var(--d-line-soft); }
+    .module-group__count { font-size: 10px; color: var(--d-muted-2); font-variant-numeric: tabular-nums; }
+    .module-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 720px) { .module-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1180px) { .module-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .module-tile { display: flex; align-items: flex-start; gap: 11px; padding: 12px 13px; border-radius: 9px; border: 1px solid var(--d-line-soft); background: var(--d-paper); text-decoration: none; color: inherit; transition: border-color .18s ease, background-color .18s ease; min-width: 0; }
+    .module-tile:hover { border-color: var(--d-line); background: var(--d-bg); color: inherit; }
+    .module-tile__icon { width: 32px; height: 32px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0; background: var(--d-bg); color: var(--d-ink); border: 1px solid var(--d-line-soft); }
+    .module-tile:hover .module-tile__icon { background: var(--d-accent-soft); color: var(--d-accent-dark); border-color: transparent; }
+    .module-tile__text { min-width: 0; }
+    .module-tile__label { display: block; font-size: 12px; font-weight: 600; color: var(--d-ink); margin: 1px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .module-tile__desc { display: -webkit-box; font-size: 10.5px; color: var(--d-muted-2); margin: 0; line-height: 1.4; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .directory__count { font-size: 10.5px; color: var(--d-muted-2); padding: 12px 22px 14px; border-top: 1px solid var(--d-line-soft); margin: 0; background: transparent; }
+
+    @media (max-width: 640px) {
+        .dash-wrap { gap: 16px; }
+        .occ-gauge { gap: 14px; }
+        .occ-ring { width: 108px; height: 108px; }
+        .occ-gauge__pct { font-size: 2rem; }
+        .kpi-card { padding: 16px 15px 14px; }
+        .kpi-card__value { font-size: 2rem; }
+        .dash-card__head, .movement-card__head { padding-left: 16px; padding-right: 16px; }
+        .trend-stat { padding: 12px 14px 14px; }
+        .movement-row { padding-left: 14px; padding-right: 14px; flex-wrap: wrap; }
+        .movement-card__foot { padding-left: 14px; padding-right: 14px; }
+        .directory__head, .directory__body { padding-left: 14px; padding-right: 14px; }
+        .directory__filters { padding-left: 14px; padding-right: 14px; gap: 16px; }
+        .directory { border-radius: 12px; }
+    }
+</style>
+@endpush
+
+@section('content')
 @php
     $rt = function (string $name, ...$args) {
         try { return route($name, $args); } catch (\Throwable) { return '#'; }
     };
-    // Be defensive: dashboard may be rendered before controller binds these.
+
     $property = $property ?? (app()->bound('current_property') ? app('current_property') : null);
-    $kpi = $kpi ?? [
+    $kpi = array_merge([
         'arrivals_today' => 0, 'departures_today' => 0, 'in_house' => 0, 'pending_payment' => 0,
         'occupancy_pct' => 0, 'total_rooms' => 0, 'occupied_rooms' => 0,
         'adr' => 0, 'revpar' => 0, 'total_rev_today' => 0,
         'arrivals_list' => collect(), 'departures_list' => collect(),
+    ], $kpi ?? []);
+
+    $trend = collect($trend ?? [])->values();
+    $role = $role ?? null;
+    $roleMetrics = $roleMetrics ?? [];
+    $modules = $roleModules ?? [];
+    $clusters = collect($modules)->groupBy('cluster');
+
+    $user = auth()->user();
+    $firstName = trim(strtok($user?->name ?? 'Tim', ' '));
+    $hour = (int) now()->format('G');
+    $greeting = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 19 ? 'Selamat sore' : 'Selamat malam'));
+    $dateLabel = now()->locale('id')->isoFormat('dddd, D MMMM Y');
+
+    $occ = max(0, min(100, (float) ($kpi['occupancy_pct'] ?? 0)));
+    $totalRooms = max(0, (int) ($kpi['total_rooms'] ?? 0));
+    $occupiedRooms = max(0, (int) ($kpi['occupied_rooms'] ?? 0));
+    $availableRooms = max(0, $totalRooms - $occupiedRooms);
+    $ringRadius = 54;
+    $ringCircumference = 2 * M_PI * $ringRadius;
+    $ringOffset = $ringCircumference * (1 - $occ / 100);
+
+    // 7-day chart geometry
+    $chartW = 660;
+    $chartH = 216;
+    $padL = 34;
+    $padR = 12;
+    $padT = 18;
+    $padB = 34;
+    $plotW = $chartW - $padL - $padR;
+    $plotH = $chartH - $padT - $padB;
+    $pointCount = max($trend->count(), 1);
+    $step = $plotW / $pointCount;
+    $maxRevenue = max(1.0, (float) $trend->max('revenue'));
+    $chartPoints = [];
+    $revenuePoints = [];
+    foreach ($trend as $i => $point) {
+        $centerX = $padL + ($step * $i) + ($step / 2);
+        $barH = max(3.0, ($plotH * min(100, max(0, (float) ($point['occ'] ?? 0)))) / 100);
+        $barY = $padT + $plotH - $barH;
+        $revX = round($centerX, 2);
+        $revY = round($padT + $plotH - (($plotH * max(0, (float) ($point['revenue'] ?? 0))) / $maxRevenue), 2);
+        $chartPoints[] = [
+            'date' => $point['date'] ?? '',
+            'occ' => (float) ($point['occ'] ?? 0),
+            'revenue' => (float) ($point['revenue'] ?? 0),
+            'cx' => round($centerX, 2),
+            'barX' => round($centerX - ($step * 0.2), 2),
+            'barW' => round($step * 0.4, 2),
+            'barY' => round($barY, 2),
+            'barH' => round($barH, 2),
+            'revX' => $revX,
+            'revY' => $revY,
+        ];
+        $revenuePoints[] = $revX . ',' . $revY;
+    }
+    $revenuePolyline = implode(' ', $revenuePoints);
+    $revenueArea = $trend->isNotEmpty()
+        ? $padL . ',' . ($padT + $plotH) . ' ' . implode(' ', $revenuePoints) . ' ' . ($padL + $plotW) . ',' . ($padT + $plotH)
+        : '';
+    $weekRevenue = (float) $trend->sum('revenue');
+    $avgOcc = round((float) ($trend->avg('occ') ?? 0), 1);
+    $bestDay = $trend->sortByDesc('occ')->first();
+
+    $pendingApprovals = collect();
+    try {
+        $pendingApprovals = \App\Models\ApprovalRequest::where('status', 'pending')
+            ->where('property_id', $property?->id)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+    } catch (\Throwable) {
+    }
+
+    $teamConfig = [
+        'hk' => [
+            'title' => 'Housekeeping', 'sub' => 'Kesiapan kamar hari ini', 'route' => 'panel.hk.board',
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>',
+            'labels' => ['pending_tasks' => 'Tugas aktif', 'dirty_rooms' => 'Kamar kotor', 'clean_rooms' => 'Kamar bersih'],
+        ],
+        'fo' => [
+            'title' => 'Front Office', 'sub' => 'Alur tamu hari ini', 'route' => 'panel.fo.arrivals',
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>',
+            'labels' => ['pending_check_ins' => 'Check-in tertunda', 'pending_check_outs' => 'Check-out tertunda', 'pending_payments' => 'Pembayaran tertunda'],
+        ],
+        'acc' => [
+            'title' => 'Keuangan', 'sub' => 'Kinerja bulan berjalan', 'route' => 'panel.accounting.dashboard',
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>',
+            'labels' => ['revenue_mtd' => 'Pendapatan', 'expense_mtd' => 'Beban', 'net_income' => 'Laba bersih'],
+        ],
+        'kasir' => [
+            'title' => 'POS & Kasir', 'sub' => 'Transaksi hari ini', 'route' => 'panel.pos.index',
+            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>',
+            'labels' => ['pos_orders_today' => 'Pesanan', 'pos_revenue_today' => 'Penjualan'],
+        ],
     ];
-    $trend = $trend ?? collect();
+
+    $formatMetric = function (string $key, $value) {
+        $isMoney = str_contains($key, 'revenue') || str_contains($key, 'expense') || str_contains($key, 'income');
+        if ($isMoney) {
+            return 'Rp ' . number_format((float) $value, 0, ',', '.');
+        }
+        return is_numeric($value) ? number_format((float) $value, 0, ',', '.') : (string) $value;
+    };
 @endphp
 
-{{-- ════════════════════════ HERO ════════════════════════ --}}
-<div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-900 to-violet-900 p-6 lg:p-8 mb-6 shadow-xl shadow-indigo-900/20">
-    <div class="absolute inset-0 opacity-30 pointer-events-none"
-         style="background-image:radial-gradient(circle at 25% 0%,rgba(99,102,241,.4),transparent 50%),radial-gradient(circle at 80% 100%,rgba(139,92,246,.3),transparent 50%);"></div>
-    <div class="relative flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+<div class="dash-wrap">
+
+    {{-- ═══════════════ HEADER ═══════════════ --}}
+    <header class="dash-head">
         <div>
-            <p class="text-indigo-200/80 text-xs uppercase tracking-[0.2em] font-semibold mb-1">{{ now()->isoFormat('dddd, D MMMM Y') }}</p>
-            <h1 class="text-2xl lg:text-3xl font-bold text-white tracking-tight">{{ $property?->name ?? config('app.name') }}</h1>
-            <p class="text-indigo-100/70 text-sm mt-1">
-                @if(($kpi['total_rooms'] ?? 0) > 0)
-                    {{ $kpi['occupied_rooms'] }} / {{ $kpi['total_rooms'] }} kamar terisi
-                    · <span class="font-semibold text-white">{{ $kpi['occupancy_pct'] }}%</span> occupancy
+            <p class="dash-head__date">{{ $dateLabel }}</p>
+            <h1>{{ $greeting }}, {{ $firstName }}.</h1>
+            <p class="dash-head__sub">
+                Ringkasan operasional <strong>{{ $property?->name ?? config('app.name') }}</strong>
+                @if($totalRooms > 0)
+                    · <strong>{{ $occupiedRooms }}</strong> dari <strong>{{ $totalRooms }}</strong> kamar terisi hari ini
                 @endif
             </p>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ $rt('panel.fo.reservations.create') }}"
-               class="inline-flex items-center gap-2 bg-white text-slate-900 hover:bg-slate-100 text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.25" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <div class="dash-head__actions">
+            <a href="{{ $rt('panel.fo.reservations.create') }}" class="dash-btn dash-btn--primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                 Reservasi Baru
             </a>
-            <a href="{{ $rt('panel.fo.calendar') }}"
-               class="inline-flex items-center gap-2 bg-white/10 backdrop-blur text-white hover:bg-white/15 text-sm font-medium px-4 py-2.5 rounded-xl border border-white/15 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <a href="{{ $rt('panel.fo.calendar') }}" class="dash-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 Tape Chart
             </a>
-            <a href="{{ $rt('panel.fo.night-audit.index') }}"
-               class="inline-flex items-center gap-2 bg-white/10 backdrop-blur text-white hover:bg-white/15 text-sm font-medium px-4 py-2.5 rounded-xl border border-white/15 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <a href="{{ $rt('panel.fo.night-audit.index') }}" class="dash-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                 Night Audit
             </a>
         </div>
-    </div>
-</div>
+    </header>
 
-{{-- ════════════════════════ KPI ROW ════════════════════════ --}}
-<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4 mb-6">
+    {{-- ═══════════════ KPI STRIP ═══════════════ --}}
+    <section class="dash-kpis" aria-label="Indikator utama hari ini">
+        <a href="{{ $rt('panel.fo.in-house') }}" class="kpi-card">
+            <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--green" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                </span>
+                <span class="kpi-card__tag">Live</span>
+            </div>
+            <div class="kpi-card__value">{{ number_format((int) ($kpi['in_house'] ?? 0), 0, ',', '.') }}</div>
+            <div class="kpi-card__label">Tamu in-house</div>
+            <span class="kpi-card__foot">Lihat daftar tamu <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
 
-    {{-- Occupancy --}}
-    @php $occ = $kpi['occupancy_pct'] ?? 0; $occColor = $occ >= 80 ? 'emerald' : ($occ >= 50 ? 'indigo' : 'amber'); @endphp
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-        <div class="flex items-start justify-between mb-3">
-            <div class="w-9 h-9 rounded-xl bg-{{ $occColor }}-50 flex items-center justify-center">
-                <svg class="w-5 h-5 text-{{ $occColor }}-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <a href="{{ $rt('panel.fo.arrivals') }}" class="kpi-card">
+            <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--blue" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M13 6l6 6-6 6"/></svg>
+                </span>
+                <span class="kpi-card__tag">Hari ini</span>
             </div>
-            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Today</span>
-        </div>
-        <div class="flex items-baseline gap-1">
-            <div class="text-3xl font-bold text-slate-900 tabular-nums">{{ $occ }}</div>
-            <div class="text-base font-semibold text-slate-400">%</div>
-        </div>
-        <div class="text-xs text-slate-500 mt-0.5">Occupancy</div>
-        <div class="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-            <div class="h-1.5 rounded-full bg-{{ $occColor }}-500 transition-all" style="width: {{ min($occ, 100) }}%"></div>
-        </div>
-    </div>
+            <div class="kpi-card__value">{{ number_format((int) ($kpi['arrivals_today'] ?? 0), 0, ',', '.') }}</div>
+            <div class="kpi-card__label">Kedatangan tamu</div>
+            <span class="kpi-card__foot">Siapkan check-in <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
 
-    {{-- In-house --}}
-    <a href="{{ $rt('panel.fo.in-house') }}" class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group">
-        <div class="flex items-start justify-between mb-3">
-            <div class="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center">
-                <svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <a href="{{ $rt('panel.fo.departures') }}" class="kpi-card">
+            <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--amber" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12H3M11 18l-6-6 6-6"/></svg>
+                </span>
+                <span class="kpi-card__tag">Hari ini</span>
             </div>
-            <span class="text-[10px] font-semibold text-violet-500 uppercase tracking-wide">Live</span>
-        </div>
-        <div class="text-3xl font-bold text-slate-900 tabular-nums">{{ $kpi['in_house'] }}</div>
-        <div class="text-xs text-slate-500 mt-0.5 group-hover:text-violet-600 transition-colors">In-house guests</div>
-    </a>
+            <div class="kpi-card__value">{{ number_format((int) ($kpi['departures_today'] ?? 0), 0, ',', '.') }}</div>
+            <div class="kpi-card__label">Keberangkatan tamu</div>
+            <span class="kpi-card__foot">Proses check-out <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
 
-    {{-- Arrivals --}}
-    <a href="{{ $rt('panel.fo.arrivals') }}" class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group">
-        <div class="flex items-start justify-between mb-3">
-            <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center">
-                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M13 6l6 6-6 6"/></svg>
+        <a href="{{ $rt('panel.fo.reservations.index') }}" class="kpi-card">
+            <div class="kpi-card__top">
+                <span class="kpi-card__icon kpi-card__icon--clay" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+                <span class="kpi-card__tag">Tagihan</span>
             </div>
-            <span class="text-[10px] font-semibold text-indigo-500 uppercase tracking-wide">Today</span>
-        </div>
-        <div class="text-3xl font-bold text-slate-900 tabular-nums">{{ $kpi['arrivals_today'] }}</div>
-        <div class="text-xs text-slate-500 mt-0.5 group-hover:text-indigo-600 transition-colors">Arrivals</div>
-    </a>
+            <div class="kpi-card__value">{{ number_format((int) ($kpi['pending_payment'] ?? 0), 0, ',', '.') }}</div>
+            <div class="kpi-card__label">Belum lunas</div>
+            <span class="kpi-card__foot">Tindak lanjuti <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+    </section>
 
-    {{-- Departures --}}
-    <a href="{{ $rt('panel.fo.departures') }}" class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group">
-        <div class="flex items-start justify-between mb-3">
-            <div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
-                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12H3M11 18l-6-6 6-6"/></svg>
-            </div>
-            <span class="text-[10px] font-semibold text-blue-500 uppercase tracking-wide">Today</span>
-        </div>
-        <div class="text-3xl font-bold text-slate-900 tabular-nums">{{ $kpi['departures_today'] }}</div>
-        <div class="text-xs text-slate-500 mt-0.5 group-hover:text-blue-600 transition-colors">Departures</div>
-    </a>
-
-    {{-- Outstanding --}}
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-        <div class="flex items-start justify-between mb-3">
-            <div class="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center">
-                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </div>
-            <span class="text-[10px] font-semibold text-amber-600 uppercase tracking-wide">Unpaid</span>
-        </div>
-        <div class="text-3xl font-bold text-slate-900 tabular-nums">{{ $kpi['pending_payment'] }}</div>
-        <div class="text-xs text-slate-500 mt-0.5">Outstanding</div>
-    </div>
-</div>
-
-{{-- ════════════════════════ REVENUE & TREND ════════════════════════ --}}
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-
-    {{-- Revenue today + ADR + RevPAR --}}
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Revenue Today</p>
-                <p class="text-2xl font-bold text-slate-900 tabular-nums mt-1">Rp {{ number_format($kpi['total_rev_today'] ?? 0, 0, ',', '.') }}</p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/30">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
-            <div>
-                <p class="text-[11px] text-slate-400 uppercase font-semibold tracking-wide">ADR</p>
-                <p class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">Rp {{ number_format($kpi['adr'] ?? 0, 0, ',', '.') }}</p>
-            </div>
-            <div>
-                <p class="text-[11px] text-slate-400 uppercase font-semibold tracking-wide">RevPAR</p>
-                <p class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">Rp {{ number_format($kpi['revpar'] ?? 0, 0, ',', '.') }}</p>
-            </div>
-        </div>
-    </div>
-
-    {{-- 7-day Occupancy Trend --}}
-    @if (isset($trend) && $trend->isNotEmpty())
-    <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/70 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Occupancy Trend</p>
-                <p class="text-sm font-semibold text-slate-700 mt-0.5">7 hari terakhir</p>
-            </div>
-            <a href="{{ $rt('panel.reports.occupancy') }}" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
-                Full report
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </a>
-        </div>
-        <div class="flex items-end gap-2 h-24">
-            @foreach ($trend as $t)
-                @php $h = max(6, (int) round($t['occ'] * 0.85)); $tColor = $t['occ'] >= 80 ? 'emerald' : ($t['occ'] >= 50 ? 'indigo' : 'amber'); @endphp
-                <div class="flex-1 flex flex-col items-center gap-1.5 group">
-                    <div class="text-[10px] font-mono text-slate-400 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity">{{ $t['occ'] }}%</div>
-                    <div class="w-full rounded-t-md transition-all bg-{{ $tColor }}-500 group-hover:bg-{{ $tColor }}-600"
-                         style="height: {{ $h }}px; min-height: 6px;"></div>
-                    <div class="text-[10px] text-slate-400 font-medium">{{ $t['date'] }}</div>
+    {{-- ═══════════════ TREND + OCCUPANCY ═══════════════ --}}
+    <section class="dash-bento" aria-label="Tren dan okupansi">
+        <div class="dash-card">
+            <div class="dash-card__head">
+                <div>
+                    <p class="dash-card__eyebrow">Analitik 7 Hari</p>
+                    <h2 class="dash-card__title">Okupansi &amp; pendapatan</h2>
+                    <p class="dash-card__sub">Pergerakan harian selama sepekan terakhir</p>
                 </div>
-            @endforeach
-        </div>
-    </div>
-    @endif
-</div>
-
-{{-- ════════════════════════ ROLE METRICS ════════════════════════ --}}
-@php $role = $role ?? null; $roleMetrics = $roleMetrics ?? []; @endphp
-
-@if ($role && !empty($roleMetrics))
-    @foreach ($roleMetrics as $roleKey => $cards)
-        @php
-            $roleConfig = match ($roleKey) {
-                'hk'    => ['icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>', 'color' => 'violet',  'label' => 'Housekeeping'],
-                'fo'    => ['icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>', 'color' => 'indigo',  'label' => 'Front Office'],
-                'acc'   => ['icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>', 'color' => 'emerald', 'label' => 'Accounting'],
-                'kasir' => ['icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>', 'color' => 'orange',  'label' => 'Kasir'],
-                default => ['icon' => '', 'color' => 'slate', 'label' => ucfirst($roleKey)],
-            };
-        @endphp
-        <div class="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden mb-6">
-            <div class="px-6 py-4 border-b border-slate-100">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-7 h-7 rounded-lg bg-{{ $roleConfig['color'] }}-100 flex items-center justify-center">
-                        <svg class="w-3.5 h-3.5 text-{{ $roleConfig['color'] }}-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">{!! $roleConfig['icon'] !!}</svg>
-                    </div>
-                    <h2 class="text-sm font-bold text-slate-800">Widget {{ $roleConfig['label'] }}</h2>
+                <div class="trend-legend" aria-hidden="true">
+                    <span><i class="swatch-occ"></i>Okupansi</span>
+                    <span><i class="swatch-rev"></i>Pendapatan</span>
                 </div>
             </div>
-            <div class="grid grid-cols-2 lg:grid-cols-{{ min(count($cards), 4) }} gap-0 divide-x divide-slate-100">
-                @foreach ($cards as $metricKey => $metricValue)
-                    <div class="p-5">
-                        <p class="text-2xl font-bold text-slate-900 tabular-nums">
-                            @if (str_contains($metricKey, 'revenue') || str_contains($metricKey, 'expense') || str_contains($metricKey, 'income'))
-                                Rp {{ number_format($metricValue, 0, ',', '.') }}
-                            @else
-                                {{ is_numeric($metricValue) ? number_format($metricValue, 0, ',', '.') : $metricValue }}
+
+            <div class="trend-chart">
+                @if($trend->isNotEmpty())
+                    <svg viewBox="0 0 {{ $chartW }} {{ $chartH }}" role="img" aria-label="Grafik okupansi dan pendapatan tujuh hari terakhir">
+                        <defs>
+                            <linearGradient id="revArea" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#de4a2c" stop-opacity=".32"/>
+                                <stop offset="1" stop-color="#de4a2c" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        @foreach([0, 25, 50, 75, 100] as $tick)
+                            @php
+                                $gridY = $padT + $plotH - (($plotH * $tick) / 100);
+                            @endphp
+                            <line x1="{{ $padL }}" y1="{{ $gridY }}" x2="{{ $chartW - $padR }}" y2="{{ $gridY }}" stroke="#e8e8e1" stroke-width="1" stroke-dasharray="{{ $tick === 0 ? '' : '3 5' }}"/>
+                            <text x="{{ $padL - 8 }}" y="{{ $gridY + 3 }}" text-anchor="end" font-size="9" font-family="Instrument Sans, sans-serif" fill="#90958b">{{ $tick }}%</text>
+                        @endforeach
+
+                        @if($revenueArea)
+                            <polygon points="{{ $revenueArea }}" fill="url(#revArea)"/>
+                            <polyline points="{{ $revenuePolyline }}" fill="none" stroke="#de4a2c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        @endif
+
+                        @foreach($chartPoints as $p)
+                            <rect x="{{ $p['barX'] }}" y="{{ $p['barY'] }}" width="{{ $p['barW'] }}" height="{{ $p['barH'] }}" rx="{{ min(5, $p['barW'] / 2) }}" fill="{{ $p['occ'] >= 80 ? '#131512' : ($p['occ'] >= 50 ? '#6a6f66' : '#d8d8d0') }}">
+                                <title>{{ $p['date'] }} · Okupansi {{ $p['occ'] }}% · Pendapatan Rp {{ number_format($p['revenue'], 0, ',', '.') }}</title>
+                            </rect>
+                            @if($p['revenue'] > 0)
+                                <circle cx="{{ $p['revX'] }}" cy="{{ $p['revY'] }}" r="3.4" fill="#ffffff" stroke="#de4a2c" stroke-width="2">
+                                    <title>{{ $p['date'] }} · Pendapatan Rp {{ number_format($p['revenue'], 0, ',', '.') }}</title>
+                                </circle>
                             @endif
-                        </p>
-                        <p class="text-xs text-slate-500 mt-1 capitalize">{{ str_replace('_', ' ', $metricKey) }}</p>
+                            <text x="{{ $p['cx'] }}" y="{{ $chartH - 12 }}" text-anchor="middle" font-size="9.5" font-weight="600" font-family="Instrument Sans, sans-serif" fill="#90958b">{{ $p['date'] }}</text>
+                        @endforeach
+                    </svg>
+                @else
+                    <div class="dash-empty">
+                        <p>Belum ada data tren untuk ditampilkan.</p>
                     </div>
+                @endif
+            </div>
+
+            <div class="trend-stats">
+                <div class="trend-stat">
+                    <div class="trend-stat__label">Pendapatan 7 hari</div>
+                    <div class="trend-stat__value">Rp {{ number_format($weekRevenue, 0, ',', '.') }}</div>
+                    <div class="trend-stat__hint">Akumulasi seluruh pos</div>
+                </div>
+                <div class="trend-stat">
+                    <div class="trend-stat__label">Rata-rata okupansi</div>
+                    <div class="trend-stat__value">{{ number_format($avgOcc, 1, ',', '.') }}%</div>
+                    <div class="trend-stat__hint">7 hari terakhir</div>
+                </div>
+                <div class="trend-stat">
+                    <div class="trend-stat__label">Puncak okupansi</div>
+                    <div class="trend-stat__value">{{ $bestDay ? number_format((float) $bestDay['occ'], 1, ',', '.') . '%' : '—' }}</div>
+                    <div class="trend-stat__hint">{{ $bestDay['date'] ?? 'Belum ada data' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <aside class="dash-card occ-card" aria-label="Okupansi dan pendapatan hari ini">
+            <div class="occ-card__inner">
+                <div class="dash-card__head" style="padding: 0; align-items: flex-start;">
+                    <div>
+                        <p class="dash-card__eyebrow">Hari Ini</p>
+                        <h2 class="dash-card__title">Okupansi kamar</h2>
+                    </div>
+                    <span class="occ-card__live"><i></i>Live</span>
+                </div>
+
+                <div class="occ-gauge">
+                    <svg class="occ-ring" viewBox="0 0 140 140" role="img" aria-label="Okupansi {{ $occ }}%">
+                        <circle class="occ-ring__track" cx="70" cy="70" r="{{ $ringRadius }}"/>
+                        <circle class="occ-ring__value" cx="70" cy="70" r="{{ $ringRadius }}"
+                                stroke-dasharray="{{ number_format($ringCircumference, 2, '.', '') }}"
+                                stroke-dashoffset="{{ number_format($ringOffset, 2, '.', '') }}"
+                                transform="rotate(-90 70 70)"/>
+                        <text x="70" y="68" text-anchor="middle" font-size="22" font-family="Bricolage Grotesque, Inter, sans-serif" font-weight="800" fill="#f3f3ef">{{ rtrim(rtrim(number_format($occ, 1, '.', ''), '0'), '.') }}%</text>
+                        <text x="70" y="84" text-anchor="middle" font-size="8.5" font-family="Instrument Sans, sans-serif" font-weight="600" letter-spacing="1.4" fill="rgba(243,243,239,.55)">TERISI</text>
+                    </svg>
+                    <div>
+                        <div class="occ-gauge__pct">{{ rtrim(rtrim(number_format($occ, 1, '.', ''), '0'), '.') }}<small>%</small></div>
+                        <p class="occ-gauge__caption">
+                            <strong>{{ $occupiedRooms }}</strong> dari <strong>{{ $totalRooms }}</strong> kamar terisi.<br>
+                            {{ $availableRooms }} kamar masih tersedia.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="occ-revenue">
+                    <div>
+                        <div class="occ-revenue__label">Pendapatan hari ini</div>
+                        <div class="occ-revenue__value">Rp {{ number_format((float) ($kpi['total_rev_today'] ?? 0), 0, ',', '.') }}</div>
+                    </div>
+                    <span class="occ-revenue__note">Semua pos</span>
+                </div>
+
+                <div class="occ-metrics">
+                    <div class="occ-metric">
+                        <div class="occ-metric__label">ADR</div>
+                        <div class="occ-metric__value">Rp {{ number_format((float) ($kpi['adr'] ?? 0), 0, ',', '.') }}</div>
+                    </div>
+                    <div class="occ-metric">
+                        <div class="occ-metric__label">RevPAR</div>
+                        <div class="occ-metric__value">Rp {{ number_format((float) ($kpi['revpar'] ?? 0), 0, ',', '.') }}</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    {{-- ═══════════════ ROLE TEAM WIDGETS ═══════════════ --}}
+    @if(!empty($roleMetrics))
+        <section aria-label="Ringkasan tim operasional">
+            <div class="team-grid">
+                @foreach($roleMetrics as $roleKey => $cards)
+                    @php
+                        $cfg = $teamConfig[$roleKey] ?? [
+                            'title' => ucfirst(str_replace('_', ' ', $roleKey)),
+                            'sub' => 'Ringkasan operasional',
+                            'route' => null,
+                            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>',
+                            'labels' => [],
+                        ];
+                        $isMoneyCard = in_array($roleKey, ['acc'], true);
+                        $metricCount = count($cards);
+                    @endphp
+                    @if($cfg['route'])
+                        <a href="{{ $rt($cfg['route']) }}" class="team-card">
+                    @else
+                        <div class="team-card">
+                    @endif
+                        <div class="team-card__head">
+                            <span class="team-card__icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">{!! $cfg['icon'] !!}</svg>
+                            </span>
+                            <div>
+                                <div class="team-card__name">{{ $cfg['title'] }}</div>
+                                <div class="team-card__sub">{{ $cfg['sub'] }}</div>
+                            </div>
+                        </div>
+                        <div class="team-card__metrics {{ $metricCount <= 2 ? 'team-card__metrics--two' : '' }}">
+                            @foreach($cards as $metricKey => $metricValue)
+                                <div>
+                                    <div class="team-metric__value {{ $isMoneyCard ? 'team-metric__value--money' : '' }}">{{ $formatMetric($metricKey, $metricValue) }}</div>
+                                    <div class="team-metric__label">{{ $cfg['labels'][$metricKey] ?? ucfirst(str_replace('_', ' ', $metricKey)) }}</div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @if($cfg['route'])
+                        </a>
+                    @else
+                        </div>
+                    @endif
                 @endforeach
             </div>
-        </div>
-    @endforeach
-@endif
+        </section>
+    @endif
 
-{{-- ════════════════════════ PENDING APPROVALS ════════════════════════ --}}
-@php
-    $pendingApprovals = \App\Models\ApprovalRequest::where('status', 'pending')
-        ->where('property_id', $property?->id)
-        ->where(function ($q) {
-            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-        })
-        ->orderBy('created_at', 'desc')
-        ->take(5)
-        ->get();
-@endphp
-
-@if($pendingApprovals->isNotEmpty())
-<div class="mb-6 reveal">
-    <h3 class="text-lg font-bold text-slate-800 mb-3">⏳ Menunggu Persetujuan</h3>
-    <div class="grid gap-3">
-        @foreach($pendingApprovals as $approval)
-        <div class="bg-white border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-                <p class="font-semibold text-slate-800">{{ $approval->action_type ?? 'Permintaan' }}</p>
-                <p class="text-xs text-slate-500">{{ $approval->created_at->diffForHumans() }}</p>
-            </div>
-            <div class="flex gap-2">
-                <form method="POST" action="{{ route('panel.approvals.approve', $approval->id) }}">
-                    @csrf
-                    <button class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-colors">Setujui</button>
-                </form>
-                <form method="POST" action="{{ route('panel.approvals.reject', $approval->id) }}">
-                    @csrf
-                    <button class="bg-rose-600 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-rose-700 transition-colors">Tolak</button>
-                </form>
-            </div>
-        </div>
-        @endforeach
-    </div>
-</div>
-@endif
-
-{{-- ════════════════════════ MODULE CATALOG ════════════════════════ --}}
-@php
-    $modules = $roleModules ?? [
-        // Operations
-        ['cluster' => 'Operations', 'label' => 'Reservations',   'desc' => 'Booking, check-in, folios',     'route' => 'panel.fo.reservations.index',     'color' => 'indigo',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>'],
-        ['cluster' => 'Operations', 'label' => 'Tape Chart',     'desc' => 'Visual room timeline',          'route' => 'panel.fo.calendar',                'color' => 'sky',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>'],
-        ['cluster' => 'Operations', 'label' => 'Night Audit',    'desc' => 'EOD posting & rollover',        'route' => 'panel.fo.night-audit.index',       'color' => 'slate',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>'],
-        ['cluster' => 'Operations', 'label' => 'E-Registration', 'desc' => 'Online check-in',               'route' => 'panel.fo.e-registration.index',    'color' => 'cyan',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7l-2.5 2.5L9 12.5"/>'],
-        ['cluster' => 'Operations', 'label' => 'Out of Order',   'desc' => 'OOO room status',               'route' => 'panel.fo.ooo.index',               'color' => 'rose',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>'],
-        ['cluster' => 'Operations', 'label' => 'Cashier Shifts', 'desc' => 'Open/close shifts',             'route' => 'panel.fo.shifts.index',            'color' => 'amber',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>'],
-        ['cluster' => 'Operations', 'label' => 'Housekeeping',   'desc' => 'HK board & tasks',              'route' => 'panel.hk.board',                   'color' => 'violet',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>'],
-        ['cluster' => 'Operations', 'label' => 'Lost & Found',   'desc' => 'Items left by guests',          'route' => 'panel.hk.lost-found.index',        'color' => 'fuchsia',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>'],
-
-        // F&B
-        ['cluster' => 'F&B / POS',  'label' => 'POS',            'desc' => 'Point of Sale',                 'route' => 'panel.pos.index',                  'color' => 'orange',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>'],
-        ['cluster' => 'F&B / POS',  'label' => 'KDS',            'desc' => 'Kitchen Display',               'route' => 'panel.pos.kds',                    'color' => 'red',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082"/>'],
-        ['cluster' => 'F&B / POS',  'label' => 'Laundry',        'desc' => 'Laundry POS',                   'route' => 'panel.pos.laundry.index',          'color' => 'sky',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>'],
-
-        // Revenue
-        ['cluster' => 'Revenue',    'label' => 'Rate Calendar',  'desc' => 'Daily rates',                   'route' => 'panel.pricing.calendar',           'color' => 'emerald',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>'],
-        ['cluster' => 'Revenue',    'label' => 'Dynamic Rules',  'desc' => 'Yield automation',              'route' => 'panel.pricing.rules',              'color' => 'teal',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>'],
-        ['cluster' => 'Revenue',    'label' => 'Parity Alerts',  'desc' => 'OTA price parity',              'route' => 'panel.pricing.parity',             'color' => 'amber',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>'],
-        ['cluster' => 'Revenue',    'label' => 'RMS',            'desc' => 'Revenue management',            'route' => 'panel.rms.dashboard',              'color' => 'cyan',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>'],
-        ['cluster' => 'Revenue',    'label' => 'Channels',       'desc' => 'OTA distribution',              'route' => 'panel.channel.index',              'color' => 'rose',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064"/>'],
-        ['cluster' => 'Revenue',    'label' => 'Allotments',     'desc' => 'Group blocks',                  'route' => 'panel.sales.allotments.index',     'color' => 'pink',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>'],
-
-        // AI Tools (BYOK)
-        ['cluster' => 'AI Tools (BYOK)', 'label' => 'AI Hub',         'desc' => 'Semua tool AI di satu tempat',         'route' => 'panel.ai.hub',           'color' => 'violet',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>'],
-        ['cluster' => 'AI Tools (BYOK)', 'label' => 'AI Concierge',   'desc' => 'Chatbot multi-bahasa',                 'route' => 'panel.ai.concierge',     'color' => 'indigo',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>'],
-        ['cluster' => 'AI Tools (BYOK)', 'label' => 'Auto-Translate', 'desc' => 'Terjemahkan konten',                   'route' => 'panel.ai.translate',     'color' => 'sky',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>'],
-        ['cluster' => 'AI Tools (BYOK)', 'label' => 'Demand Forecast','desc' => 'Prediksi okupansi 30 hari',            'route' => 'panel.ai.forecast',      'color' => 'emerald', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>'],
-        ['cluster' => 'AI Tools (BYOK)', 'label' => 'Review Replies', 'desc' => 'AI generate balasan review',           'route' => 'panel.ai.review-replies','color' => 'amber',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>'],
-
-        // Guests & CRM
-        ['cluster' => 'Guests',     'label' => 'Guests',         'desc' => 'Profiles & history',            'route' => 'panel.guests.index',               'color' => 'indigo',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'],
-        ['cluster' => 'Guests',     'label' => 'Loyalty',        'desc' => 'Members &amp; tiers',           'route' => 'panel.loyalty.members',            'color' => 'amber',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>'],
-        ['cluster' => 'Guests',     'label' => 'Communications', 'desc' => 'Inbox &amp; campaigns',         'route' => 'panel.comm.inbox',                 'color' => 'blue',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>'],
-        ['cluster' => 'Guests',     'label' => 'Concierge',      'desc' => 'Requests &amp; POIs',           'route' => 'panel.concierge.requests.index',   'color' => 'emerald',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>'],
-        ['cluster' => 'Guests',     'label' => 'Surveys',        'desc' => 'Guest feedback',                'route' => 'panel.survey.index',               'color' => 'teal',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>'],
-        ['cluster' => 'Guests',     'label' => 'Referrals',      'desc' => 'Affiliate program',             'route' => 'panel.marketing.referrals',        'color' => 'fuchsia',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>'],
-
-        // Finance
-        ['cluster' => 'Finance',    'label' => 'Accounting',     'desc' => 'COA · Journal · AR/AP',         'route' => 'panel.accounting.dashboard',       'color' => 'emerald',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>'],
-        ['cluster' => 'Finance',    'label' => 'Bank Recon',     'desc' => 'Match transactions',            'route' => 'panel.finance.bank-recon',         'color' => 'cyan',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 6h18m-9 8h9m-3-4l3 4-3 4M3 14h6l3 4-3 4H3"/>'],
-        ['cluster' => 'Finance',    'label' => 'Budget',         'desc' => 'Plan vs actual',                'route' => 'panel.finance.budget',             'color' => 'lime',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2"/>'],
-        ['cluster' => 'Finance',    'label' => 'FX Rates',       'desc' => 'Currency conversion',           'route' => 'panel.finance.fx-rates',           'color' => 'sky',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>'],
-        ['cluster' => 'Finance',    'label' => 'Owner Stmt',     'desc' => 'Distribution reports',          'route' => 'panel.finance.owner-statements',   'color' => 'indigo',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>'],
-
-        // Inventory & People
-        ['cluster' => 'Inventory & People', 'label' => 'Inventory',     'desc' => 'Stock items',           'route' => 'panel.inventory.index',            'color' => 'orange',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>'],
-        ['cluster' => 'Inventory & People', 'label' => 'Purchasing',    'desc' => 'PR · PO · GR',          'route' => 'panel.inventory.po.index',         'color' => 'amber',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>'],
-        ['cluster' => 'Inventory & People', 'label' => 'Asset Mgmt',    'desc' => 'PPM · work orders',     'route' => 'panel.asset.index',                'color' => 'slate',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>'],
-        ['cluster' => 'Inventory & People', 'label' => 'HR & Payroll',  'desc' => 'Staff · attendance',    'route' => 'panel.hr.employees',               'color' => 'violet',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'],
-        ['cluster' => 'Inventory & People', 'label' => 'Spa',           'desc' => 'Wellness bookings',     'route' => 'panel.spa.appointments',           'color' => 'pink',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>'],
-        ['cluster' => 'Inventory & People', 'label' => 'Banquet',       'desc' => 'Events &amp; MICE',     'route' => 'panel.banquet.events.index',       'color' => 'rose',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2"/>'],
-
-        // Insights
-        ['cluster' => 'Insights',   'label' => 'Reports',        'desc' => 'Occupancy · Cashier · BPS',     'route' => 'panel.reports.occupancy',          'color' => 'blue',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>'],
-        ['cluster' => 'Insights',   'label' => 'Sustainability', 'desc' => 'Eco metrics',                   'route' => 'panel.sustainability.dashboard',   'color' => 'emerald',  'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>'],
-        ['cluster' => 'Insights',   'label' => 'Audit Log',      'desc' => 'Activity trail',                'route' => 'panel.audit.index',                'color' => 'slate',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>'],
-        ['cluster' => 'Insights',   'label' => 'Knowledge Base', 'desc' => 'Internal docs',                 'route' => 'panel.kb.index',                   'color' => 'cyan',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>'],
-        ['cluster' => 'Insights',   'label' => 'Settings',       'desc' => 'Property &amp; integrations',   'route' => 'panel.settings.property',          'color' => 'gray',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'],
-    ];
-
-    $clusters = collect($modules)->groupBy('cluster');
-@endphp
-
-<div class="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden mb-6">
-    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-        <div>
-            <h2 class="text-base font-bold text-slate-900">Semua Modul</h2>
-            <p class="text-xs text-slate-500 mt-0.5">{{ count($modules) }} fitur tersedia</p>
-        </div>
-        <a href="{{ $rt('panel.search') }}" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
-            Cari
-            <kbd class="text-[10px] bg-slate-100 border border-slate-200 rounded px-1 font-mono">⌘K</kbd>
-        </a>
-    </div>
-
-    @foreach ($clusters as $cluster => $items)
-    <div class="px-6 py-5 border-b border-slate-100 last:border-b-0">
-        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] mb-3">{{ $cluster }}</p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5">
-            @foreach ($items as $m)
-            <a href="{{ $rt($m['route']) }}"
-               class="group flex flex-col gap-2 p-3.5 rounded-xl border border-slate-200/60 hover:border-{{ $m['color'] }}-300 hover:bg-{{ $m['color'] }}-50/40 hover:shadow-sm transition-all">
-                <div class="w-9 h-9 rounded-lg bg-{{ $m['color'] }}-50 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <svg class="w-5 h-5 text-{{ $m['color'] }}-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">{!! $m['icon'] !!}</svg>
+    {{-- ═══════════════ PENDING APPROVALS ═══════════════ --}}
+    @if($pendingApprovals->isNotEmpty())
+        <section class="dash-card" aria-labelledby="approvals-title">
+            <div class="dash-card__head" style="padding-bottom: 16px; align-items: center;">
+                <div>
+                    <p class="dash-card__eyebrow">Perlu Perhatian</p>
+                    <h2 class="dash-card__title" id="approvals-title">Menunggu persetujuan</h2>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-sm font-semibold text-slate-800 truncate group-hover:text-{{ $m['color'] }}-700 transition-colors">{{ $m['label'] }}</p>
-                    <p class="text-[11px] text-slate-500 truncate">{{ $m['desc'] }}</p>
-                </div>
-            </a>
-            @endforeach
-        </div>
-    </div>
-    @endforeach
-</div>
-
-{{-- ════════════════════════ ACTIVITY ════════════════════════ --}}
-<div class="grid lg:grid-cols-2 gap-4">
-
-    {{-- Arrivals Today --}}
-    <div class="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center">
-                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M13 6l6 6-6 6"/></svg>
-                </div>
-                <h2 class="text-sm font-bold text-slate-800">Arrivals Today</h2>
-                <span class="text-xs font-mono text-slate-400 tabular-nums">{{ $kpi['arrivals_today'] }}</span>
+                <span class="dash-card__sub" style="margin: 0;">{{ $pendingApprovals->count() }} permintaan</span>
             </div>
-            <a href="{{ $rt('panel.fo.arrivals') }}" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium">Lihat semua →</a>
+            <div style="padding: 0 24px 22px;">
+                <div class="approval-list">
+                    @foreach($pendingApprovals as $approval)
+                        <div class="approval-item">
+                            <div>
+                                <p class="approval-item__title">{{ $approval->action_type ?? 'Permintaan persetujuan' }}</p>
+                                <p class="approval-item__meta">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    Diajukan {{ $approval->created_at?->diffForHumans() }}
+                                </p>
+                            </div>
+                            <div class="approval-item__actions">
+                                <form method="POST" action="{{ route('panel.approvals.approve', $approval->id) }}">
+                                    @csrf
+                                    <button type="submit" class="approval-btn approval-btn--yes">Setujui</button>
+                                </form>
+                                <form method="POST" action="{{ route('panel.approvals.reject', $approval->id) }}">
+                                    @csrf
+                                    <button type="submit" class="approval-btn approval-btn--no">Tolak</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- ═══════════════ TODAY'S MOVEMENTS ═══════════════ --}}
+    @php
+        $arrivals = collect($kpi['arrivals_list'] ?? []);
+        $departures = collect($kpi['departures_list'] ?? []);
+    @endphp
+    <section class="movement-grid" aria-label="Pergerakan tamu hari ini">
+        {{-- Arrivals --}}
+        <div class="movement-card">
+            <div class="movement-card__head">
+                <div class="movement-card__title-wrap">
+                    <span class="movement-card__icon movement-card__icon--in" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M13 6l6 6-6 6"/></svg>
+                    </span>
+                    <h2 class="movement-card__title">Kedatangan hari ini</h2>
+                    <span class="movement-card__count">{{ $arrivals->count() }}</span>
+                </div>
+                <a href="{{ $rt('panel.fo.arrivals') }}" class="dash-link">Lihat semua <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></a>
+            </div>
+
+            @if($arrivals->isNotEmpty())
+                <ul class="movement-list">
+                    @foreach($arrivals->take(5) as $r)
+                        @php
+                            $guestName = $r->primaryGuest?->full_name ?? 'Tamu';
+                            $initials = collect(explode(' ', $guestName))->filter()->take(2)->map(fn ($w) => strtoupper(mb_substr($w, 0, 1)))->implode('');
+                            $initials = $initials ?: 'T';
+                        @endphp
+                        <li class="movement-row">
+                            <span class="movement-avatar" aria-hidden="true">{{ $initials }}</span>
+                            <div class="movement-info">
+                                <p class="movement-name">{{ $guestName }}</p>
+                                <p class="movement-meta"><code>{{ $r->ref }}</code><span>·</span><span>Menunggu check-in</span></p>
+                            </div>
+                            <a href="{{ route('panel.fo.reservations.show', $r->id) }}" class="movement-action">Buka</a>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="movement-card__foot">
+                    <a href="{{ $rt('panel.fo.arrivals') }}" class="dash-link" style="padding: 0;">Kelola kedatangan <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                </div>
+            @else
+                <div class="dash-empty">
+                    <span class="dash-empty__icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    </span>
+                    <h3>Belum ada kedatangan</h3>
+                    <p>Daftar tamu yang dijadwalkan check-in hari ini akan muncul di sini.</p>
+                    <a href="{{ $rt('panel.fo.reservations.create') }}" class="dash-link">Buat reservasi baru</a>
+                </div>
+            @endif
         </div>
-        @php $arrivals = $kpi['arrivals_list'] ?? collect(); @endphp
-        @if ($arrivals->isNotEmpty())
-        <ul class="divide-y divide-slate-100">
-            @foreach ($arrivals->take(5) as $r)
-                @php
-                    $name = $r->primaryGuest?->full_name ?? 'Guest';
-                    $initials = collect(explode(' ', $name))->take(2)->map(fn($w) => strtoupper($w[0] ?? ''))->implode('');
-                @endphp
-                <li class="px-5 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors">
-                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-violet-500 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">{{ $initials }}</div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-semibold text-slate-800 truncate">{{ $name }}</p>
-                        <p class="text-[11px] text-slate-400 font-mono tabular-nums">{{ $r->ref }}</p>
+
+        {{-- Departures --}}
+        <div class="movement-card">
+            <div class="movement-card__head">
+                <div class="movement-card__title-wrap">
+                    <span class="movement-card__icon movement-card__icon--out" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12H3M11 18l-6-6 6-6"/></svg>
+                    </span>
+                    <h2 class="movement-card__title">Keberangkatan hari ini</h2>
+                    <span class="movement-card__count">{{ $departures->count() }}</span>
+                </div>
+                <a href="{{ $rt('panel.fo.departures') }}" class="dash-link">Lihat semua <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></a>
+            </div>
+
+            @if($departures->isNotEmpty())
+                <ul class="movement-list">
+                    @foreach($departures->take(5) as $r)
+                        @php
+                            $guestName = $r->primaryGuest?->full_name ?? 'Tamu';
+                            $initials = collect(explode(' ', $guestName))->filter()->take(2)->map(fn ($w) => strtoupper(mb_substr($w, 0, 1)))->implode('');
+                            $initials = $initials ?: 'T';
+                            $balance = (float) $r->balance;
+                        @endphp
+                        <li class="movement-row">
+                            <span class="movement-avatar movement-avatar--out" aria-hidden="true">{{ $initials }}</span>
+                            <div class="movement-info">
+                                <p class="movement-name">{{ $guestName }}</p>
+                                <p class="movement-meta"><code>{{ $r->ref }}</code><span>·</span><span>{{ $balance > 0 ? 'Masih ada tagihan' : 'Siap check-out' }}</span></p>
+                            </div>
+                            <span class="movement-balance {{ $balance > 0 ? 'movement-balance--due' : 'movement-balance--clear' }}">Rp {{ number_format($balance, 0, ',', '.') }}</span>
+                            <a href="{{ route('panel.fo.reservations.show', $r->id) }}" class="movement-action">Buka</a>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="movement-card__foot">
+                    <a href="{{ $rt('panel.fo.departures') }}" class="dash-link" style="padding: 0;">Kelola keberangkatan <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                </div>
+            @else
+                <div class="dash-empty">
+                    <span class="dash-empty__icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                    <h3>Tidak ada keberangkatan</h3>
+                    <p>Semua tamu yang dijadwalkan check-out hari ini akan tampil di daftar ini.</p>
+                    <a href="{{ $rt('panel.fo.in-house') }}" class="dash-link">Lihat tamu in-house</a>
+                </div>
+            @endif
+        </div>
+    </section>
+
+    {{-- ═══════════════ MODULE DIRECTORY ═══════════════ --}}
+    @if(!empty($modules))
+        <section class="directory" id="module-directory" aria-labelledby="directory-title">
+            <div class="directory__head">
+                <div>
+                    <p class="dash-card__eyebrow">Akses Cepat</p>
+                    <h2 class="dash-card__title" id="directory-title">Semua modul</h2>
+                    <p class="dash-card__sub">{{ count($modules) }} fitur tersedia untuk peran Anda · cari atau pilih kategori</p>
+                </div>
+                <div class="directory__search">
+                    <label for="moduleSearch" class="sr-only">Cari modul</label>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="search" id="moduleSearch" placeholder="Cari modul, mis. reservasi…" autocomplete="off" data-module-search>
+                </div>
+            </div>
+
+            <div class="directory__filters" role="group" aria-label="Filter kategori modul">
+                <button type="button" class="directory__filter is-active" data-module-filter="all" aria-pressed="true">Semua kategori</button>
+                @foreach($clusters as $clusterName => $items)
+                    <button type="button" class="directory__filter" data-module-filter="{{ $clusterName }}" aria-pressed="false">{{ $clusterName }}</button>
+                @endforeach
+            </div>
+
+            <div class="directory__body">
+                @foreach($clusters as $clusterName => $items)
+                    <div class="module-group" data-module-group data-cluster="{{ $clusterName }}">
+                        <div class="module-group__head">
+                            <h3 class="module-group__title">{{ $clusterName }}</h3>
+                            <span class="module-group__line" aria-hidden="true"></span>
+                            <span class="module-group__count">{{ $items->count() }} modul</span>
+                        </div>
+                        <div class="module-grid">
+                            @foreach($items as $m)
+                                @php
+                                    $labelText = html_entity_decode((string) $m['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                                    $descText = html_entity_decode((string) ($m['desc'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                                    $searchText = mb_strtolower($labelText . ' ' . $descText . ' ' . $clusterName);
+                                    $color = $m['color'] ?? 'slate';
+                                @endphp
+                                <a href="{{ $rt($m['route']) }}" class="module-tile"
+                                   data-module-card
+                                   data-cluster="{{ $clusterName }}"
+                                   data-search="{{ $searchText }}">
+                                    <span class="module-tile__icon" aria-hidden="true">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">{!! $m['icon'] !!}</svg>
+                                    </span>
+                                    <span class="module-tile__text">
+                                        <span class="module-tile__label">{{ $labelText }}</span>
+                                        <span class="module-tile__desc">{{ $descText }}</span>
+                                    </span>
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
-                    <a href="{{ route('panel.fo.reservations.show', $r->id) }}"
-                       class="text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-full font-semibold transition-colors">View</a>
-                </li>
-            @endforeach
-        </ul>
-        @else
-        <div class="flex flex-col items-center justify-center py-10 text-slate-400">
-            <svg class="w-10 h-10 mb-2 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-            <p class="text-sm">Belum ada arrival hari ini</p>
-        </div>
-        @endif
-    </div>
+                @endforeach
 
-    {{-- Departures Today --}}
-    <div class="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg bg-blue-100 flex items-center justify-center">
-                    <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12H3M11 18l-6-6 6-6"/></svg>
+                <div class="dash-empty" id="moduleEmpty" hidden style="padding: 40px 16px 24px;">
+                    <span class="dash-empty__icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </span>
+                    <h3>Modul tidak ditemukan</h3>
+                    <p>Coba kata kunci lain atau pilih kategori “Semua kategori”.</p>
                 </div>
-                <h2 class="text-sm font-bold text-slate-800">Departures Today</h2>
-                <span class="text-xs font-mono text-slate-400 tabular-nums">{{ $kpi['departures_today'] }}</span>
             </div>
-            <a href="{{ $rt('panel.fo.departures') }}" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Lihat semua →</a>
-        </div>
-        @php $departures = $kpi['departures_list'] ?? collect(); @endphp
-        @if ($departures->isNotEmpty())
-        <ul class="divide-y divide-slate-100">
-            @foreach ($departures->take(5) as $r)
-                @php
-                    $name = $r->primaryGuest?->full_name ?? 'Guest';
-                    $initials = collect(explode(' ', $name))->take(2)->map(fn($w) => strtoupper($w[0] ?? ''))->implode('');
-                    $balance = (float) $r->balance;
-                    $balCls = $balance > 0 ? 'text-rose-600' : 'text-emerald-600';
-                @endphp
-                <li class="px-5 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors">
-                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-cyan-500 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">{{ $initials }}</div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-semibold text-slate-800 truncate">{{ $name }}</p>
-                        <p class="text-[11px] {{ $balCls }} font-mono tabular-nums">Rp {{ number_format($balance, 0, ',', '.') }}</p>
-                    </div>
-                    <a href="{{ route('panel.fo.reservations.show', $r->id) }}"
-                       class="text-xs text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-full font-semibold transition-colors">View</a>
-                </li>
-            @endforeach
-        </ul>
-        @else
-        <div class="flex flex-col items-center justify-center py-10 text-slate-400">
-            <svg class="w-10 h-10 mb-2 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-            <p class="text-sm">Belum ada departure hari ini</p>
-        </div>
-        @endif
-    </div>
 
+            <p class="directory__count" id="moduleCount" aria-live="polite">Menampilkan {{ count($modules) }} modul</p>
+        </section>
+    @endif
 </div>
-
 @endsection
+
+@push('scripts')
+<script nonce="{{ $cspNonce ?? '' }}">
+(function () {
+    var root = document.getElementById('module-directory');
+    if (!root) return;
+
+    var cards = Array.prototype.slice.call(root.querySelectorAll('[data-module-card]'));
+    var groups = Array.prototype.slice.call(root.querySelectorAll('[data-module-group]'));
+    var filters = Array.prototype.slice.call(root.querySelectorAll('[data-module-filter]'));
+    var search = root.querySelector('[data-module-search]');
+    var empty = document.getElementById('moduleEmpty');
+    var countEl = document.getElementById('moduleCount');
+    var activeCluster = 'all';
+
+    function applyModuleFilter() {
+        var query = (search && search.value ? search.value : '').trim().toLowerCase();
+        var visible = 0;
+
+        groups.forEach(function (group) {
+            var groupVisible = 0;
+            var groupCards = Array.prototype.slice.call(group.querySelectorAll('[data-module-card]'));
+            groupCards.forEach(function (card) {
+                var clusterMatch = activeCluster === 'all' || card.getAttribute('data-cluster') === activeCluster;
+                var text = card.getAttribute('data-search') || '';
+                var searchMatch = !query || text.indexOf(query) !== -1;
+                var show = clusterMatch && searchMatch;
+                card.hidden = !show;
+                if (show) {
+                    groupVisible += 1;
+                    visible += 1;
+                }
+            });
+            group.hidden = groupVisible === 0;
+        });
+
+        if (empty) empty.hidden = visible !== 0;
+        if (countEl) {
+            countEl.textContent = visible === 0
+                ? 'Tidak ada modul yang cocok'
+                : 'Menampilkan ' + visible + ' dari ' + cards.length + ' modul';
+        }
+    }
+
+    filters.forEach(function (button) {
+        button.addEventListener('click', function () {
+            activeCluster = button.getAttribute('data-module-filter') || 'all';
+            filters.forEach(function (other) {
+                var isActive = other === button;
+                other.classList.toggle('is-active', isActive);
+                other.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+            applyModuleFilter();
+        });
+    });
+
+    if (search) {
+        search.addEventListener('input', applyModuleFilter);
+    }
+})();
+</script>
+@endpush
