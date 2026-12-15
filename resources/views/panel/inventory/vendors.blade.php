@@ -251,7 +251,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function openEditModal(id, name, category, contact, phone, email, address, taxId, terms, isActive) {
     const modal = document.getElementById('editVendorModal');
     modal.__x.$data.vid = id;

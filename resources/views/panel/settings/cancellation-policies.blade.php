@@ -193,7 +193,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function policyPage() {
     return {
         rules: [{days_before: 14, penalty_pct: 0}, {days_before: 7, penalty_pct: 50}, {days_before: 0, penalty_pct: 100}],

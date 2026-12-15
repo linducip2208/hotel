@@ -47,15 +47,50 @@ class RfmController extends Controller
     public function storeSegment(Request $request)
     {
         $property = app('current_property');
-        RfmSegmentRule::create(array_merge($request->all(), ['property_id' => $property->id]));
+        $validated = $request->validate([
+            'segment_name' => 'required|string|max:255',
+            'recency_min' => 'nullable|integer|min:1|max:5',
+            'frequency_min' => 'nullable|integer|min:1|max:5',
+            'monetary_min' => 'nullable|integer|min:1|max:5',
+            'color' => 'nullable|string|max:50',
+            'description' => 'nullable|string|max:1000',
+            'auto_actions' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+        if (isset($validated['auto_actions']) && is_string($validated['auto_actions'])) {
+            try {
+                $validated['auto_actions'] = json_decode($validated['auto_actions'], true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                $validated['auto_actions'] = [];
+            }
+        }
+        RfmSegmentRule::create($validated + ['property_id' => $property->id]);
 
         return back()->with('success', 'Segment rule ditambahkan.');
     }
 
     public function updateSegment(Request $request, $id)
     {
-        $rule = RfmSegmentRule::findOrFail($id);
-        $rule->update($request->all());
+        $property = app('current_property');
+        $rule = RfmSegmentRule::where('property_id', $property->id)->findOrFail($id);
+        $validated = $request->validate([
+            'segment_name' => 'sometimes|required|string|max:255',
+            'recency_min' => 'nullable|integer|min:1|max:5',
+            'frequency_min' => 'nullable|integer|min:1|max:5',
+            'monetary_min' => 'nullable|integer|min:1|max:5',
+            'color' => 'nullable|string|max:50',
+            'description' => 'nullable|string|max:1000',
+            'auto_actions' => 'nullable|string',
+            'is_active' => 'boolean',
+        ]);
+        if (isset($validated['auto_actions']) && is_string($validated['auto_actions'])) {
+            try {
+                $validated['auto_actions'] = json_decode($validated['auto_actions'], true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                $validated['auto_actions'] = [];
+            }
+        }
+        $rule->update($validated);
 
         return back()->with('success', 'Segment rule diupdate.');
     }
@@ -64,6 +99,14 @@ class RfmController extends Controller
     {
         $property = app('current_property');
         $guest = Guest::with('profile', 'reservations')->findOrFail($id);
+        $owns = $guest->property_id === $property->id
+            || $guest->reservations->contains(fn ($r) => (int) $r->property_id === (int) $property->id);
+        if (! $owns) {
+            $hasReservation = $guest->reservations()->where('property_id', $property->id)->exists();
+            if (! $hasReservation) {
+                abort(404);
+            }
+        }
 
         return view('panel.rfm.guest', compact('property', 'guest'));
     }

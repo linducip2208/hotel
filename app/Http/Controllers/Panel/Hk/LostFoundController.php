@@ -42,7 +42,7 @@ class LostFoundController extends Controller
             'storage_location' => 'nullable|string|max:200',
             'disposal_days' => 'nullable|integer|min:1|max:365',
             'photos_upload' => 'nullable|array',
-            'photos_upload.*' => 'image|max:5120',
+            'photos_upload.*' => 'file|mimetypes:image/jpeg,image/png|max:5120',
         ]);
 
         $this->service->store($propertyId, $data, $request->user()->id);
@@ -73,7 +73,7 @@ class LostFoundController extends Controller
             'storage_location' => 'nullable|string|max:200',
             'disposal_days' => 'nullable|integer|min:1|max:365',
             'photos_upload' => 'nullable|array',
-            'photos_upload.*' => 'image|max:5120',
+            'photos_upload.*' => 'file|mimetypes:image/jpeg,image/png|max:5120',
         ]);
 
         $this->service->update($id, $propertyId, $data);

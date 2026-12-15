@@ -55,7 +55,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function translateTool() {
     return {
         text: '', result: '', from: '', to: 'en', loading: false,

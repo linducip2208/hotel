@@ -157,7 +157,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function checkoutForm() {
     return {
         submitting: false,

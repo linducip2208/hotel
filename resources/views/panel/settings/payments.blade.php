@@ -242,7 +242,7 @@
 
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function paymentSettings() {
     return {
         selectedPreset: '',

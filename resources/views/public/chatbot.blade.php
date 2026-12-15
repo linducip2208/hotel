@@ -83,7 +83,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function chatbot() {
     return {
         open: false,

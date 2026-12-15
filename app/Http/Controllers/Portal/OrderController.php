@@ -65,7 +65,7 @@ class OrderController extends Controller
         $request->validate([
             'amount' => 'required|numeric|min:1|max:'.$folio->balance,
             'payment_method' => 'required|string|in:bank_transfer,ewallet,credit_card,cash',
-            'proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'proof' => 'nullable|file|mimetypes:image/jpeg,image/png,application/pdf|max:5120',
             'note' => 'nullable|string|max:500',
         ]);
 
@@ -84,7 +84,13 @@ class OrderController extends Controller
         ];
 
         if ($request->hasFile('proof')) {
-            $path = $request->file('proof')->store('payment_proofs', 'public');
+            $file = $request->file('proof');
+            $real = $file->getMimeType();
+            if (! in_array($real, ['image/jpeg', 'image/png', 'application/pdf'], true)) {
+                abort(422, 'Tipe file bukti pembayaran tidak diizinkan.');
+            }
+            // SECURITY: private disk — payment proofs must never be web-accessible.
+            $path = $file->store('payment_proofs', 'local');
             $paymentData['gateway_payload']['proof_path'] = $path;
         }
 

@@ -131,7 +131,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function editProduct(id, name, category, price, cost, sku, active) {
     document.getElementById('formTitle').textContent = 'Edit Produk';
     document.getElementById('productForm').action = '{{ route('panel.hk.minibar.products.update', '') }}/' + id;

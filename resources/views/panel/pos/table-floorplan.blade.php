@@ -146,7 +146,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function quickBook(tableName, tableId) {
     document.getElementById('qbTableName').textContent = tableName;
     document.getElementById('qbTableId').value = tableId;

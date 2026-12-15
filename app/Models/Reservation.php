@@ -32,7 +32,18 @@ class Reservation extends Model
         return 'reservations_index';
     }
 
-    protected $guarded = ['id'];
+    // Explicit $fillable (mass-assignment hardening): controllers must pass
+    // validated attributes only — never $request->all().
+    protected $fillable = [
+        'property_id', 'ref', 'primary_guest_id', 'company_id', 'travel_agent_id',
+        'source', 'source_ref', 'check_in', 'check_out', 'nights', 'adults',
+        'children', 'children_ages', 'status', 'total_room', 'total_addons',
+        'service_charge', 'tax_total', 'grand_total', 'balance', 'currency',
+        'promo_code', 'discount_amount', 'special_requests', 'notes_internal',
+        'arrival_time', 'pre_checkin_complete', 'checked_in_at', 'checked_out_at',
+        'cancelled_at', 'cancellation_reason', 'cancellation_penalty',
+        'created_by_user_id',
+    ];
 
     protected $casts = [
         'check_in' => 'date',

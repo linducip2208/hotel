@@ -251,7 +251,7 @@
 </main>
 
 {{-- ═══════════════════════════════════════ ALPINE.JS --}}
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('alpine:init', () => {
     Alpine.data('eRegistration', () => ({
         step: 1,

@@ -33,17 +33,23 @@ class StockController extends Controller
     public function recordMovement(Request $request)
     {
         $data = $request->validate([
-            'stock_item_id' => 'required|integer',
+            'stock_item_id' => 'required|integer|exists:stock_items,id',
             'movement_type' => 'required|in:in,out,adjust,transfer',
-            'qty' => 'required|numeric',
+            'qty' => 'required|numeric|min:0.01',
             'unit_cost' => 'nullable|numeric',
             'notes' => 'nullable|string',
         ]);
-        StockMovement::create($data + ['performed_by_user_id' => $request->user()?->id]);
-        $sign = in_array($data['movement_type'], ['out', 'transfer']) ? -1 : 1;
-        StockItem::where('id', $data['stock_item_id'])->update([
-            'current_qty' => \DB::raw('current_qty + '.($sign * $data['qty'])),
-        ]);
+        $propertyId = app('current_property')->id;
+        \DB::transaction(function () use ($data, $request, $propertyId) {
+            $item = StockItem::where('property_id', $propertyId)->lockForUpdate()->findOrFail($data['stock_item_id']);
+            StockMovement::create($data + ['performed_by_user_id' => $request->user()?->id]);
+            $sign = in_array($data['movement_type'], ['out', 'transfer']) ? -1 : 1;
+            if ($sign < 0) {
+                $item->decrement('current_qty', $data['qty']);
+            } else {
+                $item->increment('current_qty', $data['qty']);
+            }
+        });
 
         return back();
     }

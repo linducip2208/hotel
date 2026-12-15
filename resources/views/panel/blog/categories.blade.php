@@ -87,7 +87,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function editCategory(id, name, desc) {
     document.getElementById('editCategoryForm').action = '{{ route('panel.blog.categories.update', '_id_') }}'.replace('_id_', id);
     document.getElementById('editCatName').value = name;

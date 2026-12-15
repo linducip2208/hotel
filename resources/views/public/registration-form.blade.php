@@ -181,7 +181,7 @@
     </p>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 const canvas = document.getElementById('signaturePad');
 const ctx = canvas.getContext('2d');
 

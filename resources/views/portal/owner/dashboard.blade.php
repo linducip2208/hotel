@@ -165,7 +165,7 @@
 @endif
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     const trendData = @json($monthlyTrend);
     const labels = trendData.map(t => t.month);

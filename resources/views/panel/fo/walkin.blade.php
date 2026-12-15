@@ -154,7 +154,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 // ---- DATA ----
 const availableRooms = {!! \Illuminate\Support\Js::from($availableRooms->map(fn($r) => ['id' => $r->id, 'number' => $r->number, 'floor' => $r->floor, 'fo_status' => $r->fo_status, 'hk_status' => $r->hk_status, 'room_type_id' => $r->room_type_id, 'room_type' => $r->roomType ? ['name' => $r->roomType->name, 'base_rate' => $r->roomType->base_rate, 'max_occupancy' => $r->roomType->max_occupancy] : null])) !!};
 const occupiedRooms = {!! \Illuminate\Support\Js::from($occupiedRooms->map(fn($r) => [

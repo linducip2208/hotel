@@ -48,12 +48,17 @@ class LostAndFoundController extends Controller
             'found_date' => 'required|date',
             'found_by' => 'nullable|string|max:100',
             'room_id' => 'nullable|exists:rooms,id',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => 'nullable|file|mimetypes:image/jpeg,image/png|max:5120',
             'notes' => 'nullable|string|max:1000',
         ]);
 
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('lost-found', 'public');
+            $file = $request->file('photo');
+            if (! in_array($file->getMimeType(), ['image/jpeg', 'image/png'], true)) {
+                abort(422, 'Tipe file foto tidak diizinkan.');
+            }
+            // SECURITY: private disk.
+            $data['photo_path'] = $file->store('lost-found', 'local');
         }
 
         $data['property_id'] = app('current_property')->id;
@@ -93,15 +98,20 @@ class LostAndFoundController extends Controller
             'found_location' => 'nullable|string|max:200',
             'found_date' => 'required|date',
             'room_id' => 'nullable|exists:rooms,id',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => 'nullable|file|mimetypes:image/jpeg,image/png|max:5120',
             'notes' => 'nullable|string|max:1000',
         ]);
 
         if ($request->hasFile('photo')) {
             if ($item->photo_path) {
-                Storage::disk('public')->delete($item->photo_path);
+                Storage::disk('local')->delete($item->photo_path);
             }
-            $data['photo_path'] = $request->file('photo')->store('lost-found', 'public');
+            $file = $request->file('photo');
+            if (! in_array($file->getMimeType(), ['image/jpeg', 'image/png'], true)) {
+                abort(422, 'Tipe file foto tidak diizinkan.');
+            }
+            // SECURITY: private disk.
+            $data['photo_path'] = $file->store('lost-found', 'local');
         }
 
         $item->update($data);

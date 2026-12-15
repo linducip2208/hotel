@@ -195,7 +195,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     function openEditRoom(id, code, name, classroom, theatre, banquet, half, full) {
         var form = document.getElementById('editRoomForm');
         form.action = '{{ url("panel/banquet/function-rooms") }}/' + id;

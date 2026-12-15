@@ -89,7 +89,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function kiosk() {
     return {
         step: 0, ref: '', result: null, loading: false, error: null, receiptUrl: '',

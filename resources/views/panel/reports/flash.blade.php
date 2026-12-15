@@ -172,7 +172,7 @@
 
 @if (!empty($trendData))
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const ctx = document.getElementById('revenueTrendChart');
     if (!ctx) return;

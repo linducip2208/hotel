@@ -190,7 +190,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function issueKey(roomId) {
     window.dispatchEvent(new CustomEvent('issue-key', { detail: { id: roomId } }));
     // Also try Alpine

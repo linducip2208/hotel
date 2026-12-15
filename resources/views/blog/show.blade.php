@@ -15,9 +15,9 @@
     <meta name="twitter:title" content="{{ $seoTitle }}">
     <meta name="twitter:description" content="{{ $seoDescription ?? '' }}">
     @if(! empty($schema))
-        <script type="application/ld+json">@json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        <script nonce="{{ $cspNonce ?? '' }}" type="application/ld+json">@json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
     @endif
-    <script type="application/ld+json">{!! json_encode([
+    <script nonce="{{ $cspNonce ?? '' }}" type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
         'itemListElement' => [

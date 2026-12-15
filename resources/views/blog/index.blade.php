@@ -12,9 +12,9 @@
     <meta name="twitter:title" content="{{ $title ?? 'Blog — ' . config('app.name') }}">
     <meta name="twitter:description" content="{{ $metaDescription ?? '' }}">
     @if (! empty($schema))
-        <script type="application/ld+json">@json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        <script nonce="{{ $cspNonce ?? '' }}" type="application/ld+json">@json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
     @endif
-    <script type="application/ld+json">{!! json_encode([
+    <script nonce="{{ $cspNonce ?? '' }}" type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
         'itemListElement' => [

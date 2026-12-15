@@ -238,7 +238,7 @@
     </form>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.querySelectorAll('[data-modal]').forEach(btn => {
     btn.addEventListener('click', () => {
         document.getElementById(btn.dataset.modal).classList.remove('hidden');

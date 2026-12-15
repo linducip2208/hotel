@@ -56,8 +56,8 @@ Route::prefix('setup')->name('setup.')->group(function () {
 // Kiosk self check-in
 Route::middleware(['license'])->group(function () {
     Route::get('/kiosk', [KioskController::class, 'index'])->name('kiosk');
-    Route::post('/kiosk/lookup', [KioskController::class, 'lookup'])->name('kiosk.lookup');
-    Route::post('/kiosk/checkin', [KioskController::class, 'checkin'])->name('kiosk.checkin');
+    Route::post('/kiosk/lookup', [KioskController::class, 'lookup'])->name('kiosk.lookup')->middleware('throttle:booking');
+    Route::post('/kiosk/checkin', [KioskController::class, 'checkin'])->name('kiosk.checkin')->middleware('throttle:booking');
     Route::get('/kiosk/print/{id}', [KioskController::class, 'printReceipt'])->name('kiosk.print');
 });
 
@@ -66,19 +66,19 @@ Route::get('/signup', [TenantSignupController::class, 'show'])->name('saas.signu
 Route::post('/signup', [TenantSignupController::class, 'store'])->name('saas.signup');
 
 // Abandoned cart recovery
-Route::post('/booking/cart/track', [CartRecoveryController::class, 'track'])->name('booking.cart.track');
+Route::post('/booking/cart/track', [CartRecoveryController::class, 'track'])->name('booking.cart.track')->middleware('throttle:booking');
 Route::get('/booking/cart/recover/{token}', [CartRecoveryController::class, 'recover'])->name('booking.cart.recover');
 
 // QR Menu — public guest scan
 Route::get('/menu/{outletId}/{tableId}', [QrMenuController::class, 'show'])->name('qr-menu');
-Route::post('/menu/order', [QrMenuController::class, 'placeOrder'])->name('qr-menu.order');
+Route::post('/menu/order', [QrMenuController::class, 'placeOrder'])->name('qr-menu.order')->middleware('throttle:booking');
 
 // Telemetry receiver — public endpoint for client deployments
 Route::post('/api/license/heartbeat-receive', [TelemetryReceiverController::class, 'heartbeat'])->withoutMiddleware(['web']);
 
 // Digital Registration public form
 Route::get('registration/{token}', [RegistrationController::class, 'show'])->name('registration.form');
-Route::post('registration/{token}', [RegistrationController::class, 'submit'])->name('registration.submit');
+Route::post('registration/{token}', [RegistrationController::class, 'submit'])->name('registration.submit')->middleware('throttle:booking');
 Route::get('registration-thanks', [RegistrationController::class, 'thanks'])->name('registration.thanks');
 
 // Public blog
@@ -100,7 +100,7 @@ Route::get('currency/switch', [CurrencyController::class, 'switch'])->name('curr
 
 // Newsletter
 Route::middleware(['license'])->group(function () {
-    Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->name('newsletter.subscribe');
+    Route::post('/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->name('newsletter.subscribe')->middleware('throttle:booking');
     Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
 
     // ICS / iCal export for a booking

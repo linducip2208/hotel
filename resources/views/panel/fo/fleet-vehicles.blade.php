@@ -132,7 +132,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function editVehicle(id, name, plate, type, capacity, fuel, isActive) {
     alert('Edit kendaraan ID: ' + id + ' - ' + name + '\nGunakan form modal yang sama atau redirect ke halaman edit.');
 }

@@ -55,7 +55,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function copyEmbed(id) {
     var el = document.getElementById(id);
     el.select();

@@ -21,7 +21,7 @@ class CommController extends Controller
 
     public function thread(int $id)
     {
-        $thread = MessageThread::with('messages', 'guest', 'reservation')->findOrFail($id);
+        $thread = MessageThread::where('property_id', app('current_property')->id)->with('messages', 'guest', 'reservation')->findOrFail($id);
         $thread->update(['unread_count' => 0]);
 
         return view('panel.comm.thread', compact('thread'));

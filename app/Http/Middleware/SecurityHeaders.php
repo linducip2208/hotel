@@ -24,6 +24,13 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Per-request CSP nonce for inline <script> blocks.
+        $nonce = base64_encode(random_bytes(16));
+        $request->attributes->set('csp_nonce', $nonce);
+        try {
+            \Illuminate\Support\Facades\View::share('cspNonce', $nonce);
+        } catch (\Throwable) {
+        }
         // Force HTTPS di production (kecuali via reverse proxy yang sudah set X-Forwarded-Proto)
         if (app()->isProduction() && ! $request->isSecure() && ! $this->isProxyHttps($request)) {
             return redirect()->secure($request->getRequestUri(), 301);
@@ -64,12 +71,17 @@ class SecurityHeaders
 
     private function csp(Request $request): string
     {
+        // Per-request nonce: views must add nonce="{{ $cspNonce ?? '' }}"
+        // to every inline <script>. 'unsafe-inline' is dropped from
+        // script-src so nonced scripts are enforced; style-src keeps it
+        // (Tailwind/Alpine need it) — migrate styles to nonce next.
+        $nonce = (string) ($request->attributes->get('csp_nonce') ?? '');
         $directives = [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com",
+            "script-src 'self' 'nonce-{$nonce}' https://cdn.tailwindcss.com https://cdn.jsdelivr.net",
             "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
             "font-src 'self' https://fonts.bunny.net data:",
-            "img-src 'self' data: https://images.unsplash.com https://picsum.photos https://fastly.picsum.photos https://source.unsplash.com",
+            "img-src 'self' data:",
             "connect-src 'self' https://whitelabel.co.id",
             "frame-ancestors 'self'",
             "base-uri 'self'",

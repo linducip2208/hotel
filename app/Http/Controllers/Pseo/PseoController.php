@@ -846,6 +846,10 @@ class PseoController extends Controller
 
         $data = $this->buildSeoData($pattern['type'], $pattern['params']);
 
+        if (! $data) {
+            abort(404);
+        }
+
         return view($data['view'], $data);
     }
 
@@ -1935,7 +1939,7 @@ class PseoController extends Controller
         ];
     }
 
-    protected function buildSeoData(string $type, array $params): array
+    protected function buildSeoData(string $type, array $params): ?array
     {
         $property = Property::first();
 

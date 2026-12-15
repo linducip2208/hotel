@@ -17,7 +17,7 @@ class ApController extends Controller
 
     public function show(int $id)
     {
-        $bill = ApBill::with('lines', 'payments')->findOrFail($id);
+        $bill = ApBill::where('property_id', app('current_property')->id)->with('lines', 'payments')->findOrFail($id);
 
         return view('panel.accounting.ap.show', compact('bill'));
     }

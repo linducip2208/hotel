@@ -110,7 +110,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 let currentGrid = [];
 
 async function loadGrid() {

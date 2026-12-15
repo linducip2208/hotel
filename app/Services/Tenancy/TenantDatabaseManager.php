@@ -39,6 +39,7 @@ class TenantDatabaseManager
         $databaseName = $tenant->database_name;
 
         if ($databaseName) {
+            $this->validateDatabaseName($databaseName);
             DB::statement("DROP DATABASE IF EXISTS `{$databaseName}`");
             Log::info("Dropped tenant {$tenant->slug} database: {$databaseName}");
         }
@@ -53,10 +54,11 @@ class TenantDatabaseManager
     public function backup(Tenant $tenant): string
     {
         $databaseName = $tenant->database_name;
-        $host = $tenant->db_host ?? env('DB_HOST', '127.0.0.1');
-        $port = env('DB_PORT', '3306');
-        $username = env('DB_USERNAME', 'forge');
-        $password = env('DB_PASSWORD', '');
+        $this->validateDatabaseName((string) $databaseName);
+        $host = $tenant->db_host ?? config('database.connections.mysql.host', '127.0.0.1');
+        $port = config('database.connections.mysql.port', '3306');
+        $username = config('database.connections.mysql.username', 'forge');
+        $password = config('database.connections.mysql.password', '');
         $backupDir = storage_path("backups/tenants/{$tenant->slug}");
 
         if (! is_dir($backupDir)) {
@@ -108,12 +110,20 @@ class TenantDatabaseManager
 
     protected function createDatabase(string $databaseName): void
     {
+        $this->validateDatabaseName($databaseName);
         $charset = 'utf8mb4';
         $collation = 'utf8mb4_unicode_ci';
 
         DB::statement("CREATE DATABASE IF NOT EXISTS `{$databaseName}` CHARACTER SET {$charset} COLLATE {$collation}");
 
         Log::info("Created database: {$databaseName}");
+    }
+
+    protected function validateDatabaseName(string $databaseName): void
+    {
+        if (! preg_match('/^[a-z0-9_]+$/', $databaseName)) {
+            throw new \InvalidArgumentException("Invalid database name: {$databaseName}");
+        }
     }
 
     protected function getDatabaseName(Tenant $tenant): string
@@ -126,13 +136,13 @@ class TenantDatabaseManager
         $databaseName = $tenant->database_name;
 
         Config::set('database.connections.tenant', [
-            'driver' => env('DB_CONNECTION', 'mysql'),
-            'url' => env('DB_URL'),
-            'host' => $tenant->db_host ?? env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '3306'),
+            'driver' => config('database.connections.mysql.driver', 'mysql'),
+            'url' => config('database.connections.mysql.url'),
+            'host' => $tenant->db_host ?? config('database.connections.mysql.host', '127.0.0.1'),
+            'port' => config('database.connections.mysql.port', '3306'),
             'database' => $databaseName,
-            'username' => env('DB_USERNAME', 'forge'),
-            'password' => env('DB_PASSWORD', ''),
+            'username' => config('database.connections.mysql.username', 'forge'),
+            'password' => config('database.connections.mysql.password', ''),
             'charset' => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',

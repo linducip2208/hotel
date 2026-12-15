@@ -251,7 +251,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     const amenityOptions = ['AC', 'TV LED', 'WiFi', 'Mini Bar', 'Hair Dryer', 'Safe Deposit Box', 'Bathtub', 'Shower', 'Coffee Maker', 'Iron', 'Balkon', 'Sofa Bed'];
 
     function openEditModal(rt) {

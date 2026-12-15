@@ -18,6 +18,7 @@ use App\Services\PublicPropertyResolver;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -221,7 +222,7 @@ class BookingEngineController extends Controller
             ->with('payment_success', true);
     }
 
-    public function confirmation(string $ref)
+    public function confirmation(Request $request, string $ref)
     {
         $reservation = Reservation::where('ref', $ref)
             ->with(['primaryGuest', 'rooms.roomType', 'rooms.ratePlan', 'property', 'folios.payments'])
@@ -229,6 +230,19 @@ class BookingEngineController extends Controller
 
         $paymentError = session('payment_error');
         $paymentSuccess = session('payment_success');
+
+        // PII guard: full contact details are only shown with proof of context
+        // (payment_* session flash set right after submit/return, or a valid
+        // signed token). Otherwise mask email/phone before rendering.
+        $verified = $paymentError || $paymentSuccess
+            || session()->has('payment_return')
+            || ($request->has('token') && $request->hasValidSignature());
+
+        if (! $verified && $reservation->relationLoaded('primaryGuest') && $reservation->primaryGuest) {
+            $guest = $reservation->primaryGuest;
+            $guest->email = $this->maskEmail((string) $guest->email);
+            $guest->phone = $this->maskPhone((string) $guest->phone);
+        }
 
         return view('public.booking.confirmation', compact('reservation', 'paymentError', 'paymentSuccess'));
     }
@@ -276,22 +290,61 @@ class BookingEngineController extends Controller
     /**
      * Min available units across the stay (physical inventory; falls back to
      * room count when no inventory rows are configured).
+     * Cached 60s per property/room-type/date-range to avoid N+1 query storms
+     * on the results page (one call per room type).
      */
     protected function availableUnits(int $propertyId, int $roomTypeId, Carbon $checkIn, Carbon $checkOut): int
     {
-        $rows = Inventory::where('property_id', $propertyId)
-            ->where('room_type_id', $roomTypeId)
-            ->whereBetween('date', [$checkIn->toDateString(), $checkOut->copy()->subDay()->toDateString()])
-            ->get();
+        $key = sprintf(
+            'avail:%d:%d:%s:%s',
+            $propertyId,
+            $roomTypeId,
+            $checkIn->toDateString(),
+            $checkOut->toDateString()
+        );
 
-        if ($rows->isEmpty()) {
-            return (int) Room::where('property_id', $propertyId)
+        return (int) Cache::remember($key, 60, function () use ($propertyId, $roomTypeId, $checkIn, $checkOut) {
+            $rows = Inventory::where('property_id', $propertyId)
                 ->where('room_type_id', $roomTypeId)
-                ->where('is_active', true)
-                ->where('fo_status', '!=', 'out_of_order')
-                ->count();
+                ->whereBetween('date', [$checkIn->toDateString(), $checkOut->copy()->subDay()->toDateString()])
+                ->get();
+
+            if ($rows->isEmpty()) {
+                return (int) Room::where('property_id', $propertyId)
+                    ->where('room_type_id', $roomTypeId)
+                    ->where('is_active', true)
+                    ->where('fo_status', '!=', 'out_of_order')
+                    ->where('hk_status', '!=', 'out_of_order')
+                    ->count();
+            }
+
+            return (int) $rows->min(fn ($i) => $i->available);
+        });
+    }
+
+    /**
+     * Mask an email for public display (j***@example.com).
+     */
+    protected function maskEmail(string $email): string
+    {
+        if (! str_contains($email, '@')) {
+            return '***';
+        }
+        [$local, $domain] = explode('@', $email, 2);
+
+        return substr($local, 0, 1).'***@'.$domain;
+    }
+
+    /**
+     * Mask a phone number, keeping only the last 3 chars.
+     */
+    protected function maskPhone(string $phone): string
+    {
+        $len = strlen($phone);
+        if ($len <= 3) {
+            return '***';
         }
 
-        return (int) $rows->min(fn ($i) => $i->available);
+        return str_repeat('*', $len - 3).substr($phone, -3);
     }
 }

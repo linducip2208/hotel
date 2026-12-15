@@ -9,7 +9,17 @@ class RfmSegmentRule extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'property_id',
+        'segment_name',
+        'recency_min',
+        'frequency_min',
+        'monetary_min',
+        'color',
+        'description',
+        'auto_actions',
+        'is_active',
+    ];
 
     protected $casts = [
         'auto_actions' => 'array',

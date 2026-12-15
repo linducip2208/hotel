@@ -70,7 +70,7 @@ class CmsPageController extends Controller
 
     protected function validateData(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'title' => 'required|string|max:191',
             'slug' => 'nullable|string|max:191|alpha_dash',
             'meta_title' => 'nullable|string|max:191',
@@ -81,6 +81,10 @@ class CmsPageController extends Controller
             'show_in_footer' => 'boolean',
             'sort_order' => 'nullable|integer',
         ]);
+
+        $data['content'] = $this->sanitizeHtml($data['content']);
+
+        return $data;
     }
 
     protected function uniqueSlug(string $slug, ?int $ignoreId = null): string
@@ -96,5 +100,23 @@ class CmsPageController extends Controller
         }
 
         return $candidate;
+    }
+
+    /**
+     * Sanitize rich-text HTML on write so `{!! $page->content !!}` in the
+     * public view can never emit stored XSS. See BlogController for rationale.
+     */
+    private function sanitizeHtml(string $html): string
+    {
+        $html = preg_replace('/<(script|style|iframe|object|embed|form|input|button|select|textarea|link|meta|base)[^>]*>.*?<\/\1\s*>/is', '', $html);
+
+        $allowed = '<p><br><b><strong><i><em><u><ul><ol><li><h1><h2><h3><h4><a><img><table><thead><tbody><tr><td><th><blockquote><pre><code>';
+        $html = strip_tags($html, $allowed);
+
+        $html = preg_replace('/\s+on[a-zA-Z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', (string) $html);
+        $html = preg_replace('/\s+style\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', (string) $html);
+        $html = preg_replace('/((?:href|src)\s*=\s*["\']\s*)(javascript|vbscript|data\s*:\s*text\/html)[^"\']*/i', '$1#', (string) $html);
+
+        return $html;
     }
 }

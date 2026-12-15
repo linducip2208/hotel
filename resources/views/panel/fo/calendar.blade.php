@@ -155,7 +155,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function filterRooms(value) {
     if (value === 'all') {
         document.querySelectorAll('.room-row').forEach(r => r.classList.remove('hidden'));

@@ -28,7 +28,18 @@ class WebhookDispatcher
                 'data' => $data,
             ];
             $body = json_encode($payload, JSON_UNESCAPED_SLASHES);
-            $signature = hash_hmac('sha256', $body, $w->secret_encrypted);
+            // Webhook::$casts['secret_encrypted' => 'encrypted'] already
+            // decrypts on access; fall back to raw only for legacy rows
+            // stored before the cast existed.
+            try {
+                $secret = (string) $w->secret_encrypted;
+                if ($secret === '') {
+                    $secret = (string) $w->getRawOriginal('secret_encrypted');
+                }
+            } catch (\Throwable) {
+                $secret = (string) $w->getRawOriginal('secret_encrypted');
+            }
+            $signature = hash_hmac('sha256', $body, $secret);
 
             $delivery = WebhookDelivery::create([
                 'webhook_id' => $w->id,

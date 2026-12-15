@@ -112,7 +112,7 @@
 
 @if ($totalRevenue > 0)
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const ctx = document.getElementById('channelChart');
     if (!ctx) return;

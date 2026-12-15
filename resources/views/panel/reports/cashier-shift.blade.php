@@ -181,7 +181,7 @@
 
 @if (!empty($aggPayments))
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const ctx = document.getElementById('paymentMethodChart');
     if (!ctx) return;

@@ -25,16 +25,29 @@ class ResolveCurrentProperty
     {
         $user = $request->user();
 
+        // Header override hanya untuk superadmin (tanpa property_id sendiri).
         if ($id = $request->header('X-Property-Id')) {
-            $prop = Property::find((int) $id);
-            if ($prop && $user && ($user->property_id === $prop->id || $user->property_id === null)) {
-                return $prop;
+            if ($user && $user->property_id === null) {
+                $prop = Property::find((int) $id);
+                if ($prop) {
+                    return $prop;
+                }
+            } elseif ($user && (int) $user->property_id === (int) $id) {
+                // User biasa hanya boleh memakai propertinya sendiri.
+                return Property::find($user->property_id);
             }
+            // Header tidak valid → abaikan, lanjut ke resolusi aman di bawah.
         }
 
+        // Session id wajib milik user bila user terikat ke satu properti.
         if ($id = session('current_property_id')) {
             $prop = Property::find($id);
             if ($prop) {
+                if ($user && $user->property_id !== null && (int) $user->property_id !== (int) $prop->id) {
+                    // Session menunjuk properti lain → tolak, paksa properti milik user.
+                    return Property::find($user->property_id);
+                }
+
                 return $prop;
             }
         }
@@ -43,6 +56,6 @@ class ResolveCurrentProperty
             return Property::find($user->property_id);
         }
 
-        return Property::orderBy('id')->first();
+        return null;
     }
 }

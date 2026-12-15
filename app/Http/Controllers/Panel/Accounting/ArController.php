@@ -17,7 +17,7 @@ class ArController extends Controller
 
     public function show(int $id)
     {
-        $invoice = ArInvoice::with('lines', 'payments')->findOrFail($id);
+        $invoice = ArInvoice::where('property_id', app('current_property')->id)->with('lines', 'payments')->findOrFail($id);
 
         return view('panel.accounting.ar.show', compact('invoice'));
     }

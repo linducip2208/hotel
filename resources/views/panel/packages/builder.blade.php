@@ -50,7 +50,7 @@
 </div>
 
 @if($package->is_dynamic)
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function applyCustomizations() {
     const form = document.getElementById('customize-form');
     const checkboxes = form.querySelectorAll('input[type="checkbox"]');

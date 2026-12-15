@@ -62,8 +62,14 @@ class LicenseController extends Controller
     public function uploadDoc(Request $request, $id)
     {
         $license = PropertyLicense::where('property_id', app('current_property')->id)->findOrFail($id);
-        $request->validate(['document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240']);
-        $path = $request->file('document')->store('licenses', 'public');
+        $request->validate(['document' => 'required|file|mimetypes:image/jpeg,image/png,application/pdf|max:10240']);
+        $file = $request->file('document');
+        $real = $file->getMimeType();
+        if (! in_array($real, ['image/jpeg', 'image/png', 'application/pdf'], true)) {
+            abort(422, 'Tipe file dokumen tidak diizinkan.');
+        }
+        // SECURITY: private disk — license docs must never be web-accessible.
+        $path = $file->store('licenses', 'local');
         $license->update(['document_path' => $path]);
 
         return back()->with('success', 'Dokumen berhasil diunggah.');

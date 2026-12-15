@@ -67,7 +67,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Trust reverse-proxy headers (X-Forwarded-*) — needed for force-HTTPS detection.
-        $middleware->trustProxies(at: '*');
+        // SECURITY: never trust all proxies ('*') — that lets any client spoof
+        // X-Forwarded-Proto/IP and bypass HTTPS/IP checks. Restrict to private
+        // ranges by default; override explicitly via TRUSTED_PROXIES env
+        // (comma-separated IPs/CIDRs, e.g. load-balancer addresses).
+        $trusted = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', ''))
+        )));
+        $middleware->trustProxies(at: $trusted !== []
+            ? $trusted
+            : ['127.0.0.1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
 
         if (env('APP_MODE', 'standalone') === 'saas') {
             $middleware->web(prepend: [

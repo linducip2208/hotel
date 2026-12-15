@@ -11,8 +11,14 @@ class PoiController extends Controller
 {
     public function index()
     {
-        $pois = PointOfInterest::where('property_id', app('current_property')->id)
-            ->orWhereNull('property_id')->paginate(50);
+        // HH-FIX: hanya POI aktif, urut jarak, dan group where agar tidak bocor.
+        $pois = PointOfInterest::where(function ($q) {
+            $q->where('property_id', app('current_property')->id)
+                ->orWhereNull('property_id');
+        })
+            ->where('is_active', true)
+            ->orderBy('distance_meters')
+            ->paginate(50);
 
         return view('panel.concierge.pois', compact('pois'));
     }

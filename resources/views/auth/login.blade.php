@@ -6,6 +6,7 @@
     <title>Masuk — {{ config('app.name') }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=playfair-display:600,700,900|inter:300,400,500,600,700,800|jetbrains-mono:400,500&display=swap" rel="stylesheet">
+    <style>body{font-family:system-ui,-apple-system,sans-serif}</style>
     @vite(['resources/css/app.css'])
     <style>
         body { font-family: 'Inter', system-ui, sans-serif; }

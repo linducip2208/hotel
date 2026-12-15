@@ -36,13 +36,16 @@ class RegistrationController extends Controller
             'vehicle_plate' => 'nullable|string|max:20',
             'special_requests' => 'nullable|string|max:500',
             'signature' => 'required|string',
-            'id_document' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'id_document' => 'nullable|file|mimetypes:image/jpeg,image/png,application/pdf|max:5120',
             'agreement' => 'required|accepted',
         ]);
 
         $idDocumentPath = null;
         if ($request->hasFile('id_document')) {
-            $idDocumentPath = $request->file('id_document')->store('id-documents', 'public');
+            $file = $request->file('id_document');
+            $this->assertSafeUpload($file, ['image/jpeg', 'image/png', 'application/pdf']);
+            // SECURITY: private disk (storage/app) — ID docs must never be web-accessible.
+            $idDocumentPath = $file->store('id-documents', 'local');
         }
 
         $formData = [
@@ -65,5 +68,17 @@ class RegistrationController extends Controller
     public function thanks()
     {
         return view('public.registration-thanks');
+    }
+
+    /**
+     * Verify the real (content-sniffed) MIME, not just the client extension,
+     * to block polyglot/masqueraded uploads.
+     */
+    private function assertSafeUpload(\Illuminate\Http\UploadedFile $file, array $allowed): void
+    {
+        $real = $file->getMimeType();
+        if (! in_array($real, $allowed, true)) {
+            abort(422, 'Tipe file tidak diizinkan.');
+        }
     }
 }

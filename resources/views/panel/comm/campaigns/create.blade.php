@@ -130,7 +130,7 @@
     </form>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function campaignBuilder() {
     return {
         channel: 'email',

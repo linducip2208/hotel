@@ -3,7 +3,7 @@
 @section('content')
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     const labels = {!! json_encode(array_column($perProperty, 'name')) !!};
 

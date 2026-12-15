@@ -77,7 +77,7 @@
     </form>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function reviewForm() {
     return {
         employeeId: '',

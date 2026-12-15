@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>License Locked</title>@vite(['resources/css/app.css'])</head>
+<html><head><meta charset="utf-8"><title>License Locked</title><style>body{font-family:system-ui,-apple-system,sans-serif}</style>@vite(['resources/css/app.css'])</head>
 <body class="bg-red-50 text-gray-900 min-h-screen">
 <main class="max-w-xl mx-auto p-8 text-center">
     <h1 class="text-2xl font-bold text-red-700 mb-2">🔒 Aplikasi Terkunci</h1>

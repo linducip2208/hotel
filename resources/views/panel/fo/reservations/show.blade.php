@@ -404,7 +404,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function reservationActions(state) {
     return {
         openCheckIn: false,

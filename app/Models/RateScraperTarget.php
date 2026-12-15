@@ -9,7 +9,17 @@ class RateScraperTarget extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'property_id',
+        'name',
+        'website_url',
+        'stars',
+        'address',
+        'distance_km',
+        'is_active',
+        'ota_urls',
+        'room_type_mapping',
+    ];
 
     protected $casts = [
         'ota_urls' => 'array',

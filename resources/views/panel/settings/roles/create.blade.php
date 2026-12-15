@@ -45,7 +45,7 @@
     </div>
 </form>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function toggleGroup(btn) {
     const groupId = btn.dataset.group;
     const container = document.getElementById('group-' + groupId);

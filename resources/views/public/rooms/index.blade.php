@@ -164,7 +164,7 @@
                class="group block bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all">
                 <div class="relative aspect-[4/3] bg-gradient-to-br from-indigo-100 to-violet-100">
                     <img src="{{ $photo }}" alt="Kamar {{ $room->number }} — {{ $rt?->name }}" loading="lazy"
-                         onerror="this.onerror=null; this.src='https://picsum.photos/seed/room-{{ $room->id }}/800/600';"
+                         onerror="this.onerror=null; this.src='/images/hotel/pool.jpg';"
                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
 
                     <div class="absolute inset-x-0 top-0 p-2 flex items-start justify-between">

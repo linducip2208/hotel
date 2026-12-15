@@ -11,7 +11,16 @@ class Property extends Model
 {
     use HasFactory, HasSlug;
 
-    protected $guarded = ['id'];
+    // Explicit $fillable (mass-assignment hardening): controllers must pass
+    // validated attributes only — never $request->all().
+    protected $fillable = [
+        'name', 'slug', 'brand', 'legal_name', 'npwp', 'is_pkp', 'nsfp_series',
+        'region_code', 'country', 'province', 'city', 'district', 'postal_code',
+        'address_line1', 'address_line2', 'lat', 'lng', 'timezone',
+        'currency_default', 'locale_default', 'star_rating', 'total_rooms',
+        'check_in_time', 'check_out_time', 'owner_name', 'owner_email',
+        'owner_phone', 'logo_path', 'theme', 'settings', 'is_active',
+    ];
 
     protected $casts = [
         'is_pkp' => 'boolean',

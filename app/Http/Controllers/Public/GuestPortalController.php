@@ -7,6 +7,7 @@ use App\Models\BookingAccessToken;
 use App\Models\Reservation;
 use App\Models\Review;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class GuestPortalController extends Controller
 {
@@ -86,7 +87,27 @@ class GuestPortalController extends Controller
 
     protected function resolve(string $ref, ?string $token): Reservation
     {
-        $reservation = Reservation::where('ref', $ref)->firstOrFail();
+        // SECURITY: bound ref length/charset (enumeration + ReDoS safe) and
+        // throttle lookups 10/min per IP+ref.
+        $ref = trim($ref);
+        if ($ref === '' || strlen($ref) > 64 || ! preg_match('/^[A-Za-z0-9\-_]+$/', $ref)) {
+            abort(404);
+        }
+
+        $key = 'guest-portal:'.\request()->ip().':'.sha1($ref);
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            abort(429);
+        }
+        RateLimiter::hit($key, 60);
+
+        $query = Reservation::where('ref', $ref);
+
+        // Scope to current property when tenancy context is available.
+        if (app()->bound('current_property') && app('current_property')) {
+            $query->where('property_id', app('current_property')->id);
+        }
+
+        $reservation = $query->firstOrFail();
         if ($token) {
             $access = BookingAccessToken::where('token_hashed', hash('sha256', $token))->where('reservation_id', $reservation->id)->first();
             if (! $access || ! $access->isValid()) {

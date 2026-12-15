@@ -183,7 +183,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function resForm() {
     return {
         checkIn: '{{ old('check_in') }}',

@@ -306,7 +306,7 @@
     @endif
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 // Mobile sidebar toggle
 const toggle = document.getElementById('menuToggle');
 const sidebar = document.getElementById('sidebar');

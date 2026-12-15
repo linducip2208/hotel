@@ -19,15 +19,17 @@ class ExportDailyCommand extends Command
         $month = (int) now()->format('m');
         $format = $this->option('format');
 
-        Property::all()->each(function (Property $p) use ($exporter, $year, $month, $format) {
-            $content = match ($format) {
-                'jurnal' => $exporter->jurnalExport($p, $year, $month),
-                'accurate' => $exporter->accurateExport($p, $year, $month),
-                default => $exporter->csvExport($p, $year, $month),
-            };
-            $path = "exports/accounting/{$p->slug}/{$year}-".str_pad($month, 2, '0', STR_PAD_LEFT)."-{$format}.csv";
-            Storage::disk('local')->put($path, $content);
-            $this->info("Exported {$p->name}: {$path}");
+        Property::query()->chunk(50, function ($properties) use ($exporter, $year, $month, $format) {
+            foreach ($properties as $p) {
+                $content = match ($format) {
+                    'jurnal' => $exporter->jurnalExport($p, $year, $month),
+                    'accurate' => $exporter->accurateExport($p, $year, $month),
+                    default => $exporter->csvExport($p, $year, $month),
+                };
+                $path = "exports/accounting/{$p->slug}/{$year}-".str_pad($month, 2, '0', STR_PAD_LEFT)."-{$format}.csv";
+                Storage::disk('local')->put($path, $content);
+                $this->info("Exported {$p->name}: {$path}");
+            }
         });
 
         return self::SUCCESS;

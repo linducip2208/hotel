@@ -55,7 +55,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function conciergeChat() {
     return {
         messages: [],

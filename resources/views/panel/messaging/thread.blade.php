@@ -52,7 +52,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     let lastId = {{ collect($messages)->last()['id'] ?? 0 }};
     setInterval(function() {

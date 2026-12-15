@@ -220,7 +220,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function openEditActivity(id, name, ageMin, ageMax, capacity, price, duration) {
     document.getElementById('edit-activity-form').action = '{{ url('panel/kids-club') }}/' + id;
     document.getElementById('edit-name').value = name;

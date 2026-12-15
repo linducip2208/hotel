@@ -198,7 +198,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function openCompleteModal(id, name, checklist) {
     const modal = document.getElementById('completeModal');
     modal.__x.$data.taskId = id;

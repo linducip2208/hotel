@@ -135,7 +135,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.getElementById('btnPreview').addEventListener('click', function() {
     const segment = document.getElementById('segment').value;
     const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');

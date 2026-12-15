@@ -37,7 +37,11 @@ class DailyFlashService
             ->whereDate('charge_date', $dateStr)->whereIn('category', ['other', 'addon'])->where('is_void', false)->sum('amount');
 
         $pb1 = (float) FolioCharge::where('property_id', $property->id)
-            ->whereDate('charge_date', $dateStr)->where('tax_code', 'PB1')->where('is_void', false)->sum('tax_amount');
+            ->whereDate('charge_date', $dateStr)->where('tax_code', 'PB1')->where('is_void', false)->sum('tax_amount')
+            // HH: baris PB1 dari reservasi menyimpan nilai di `amount` (bukan tax_amount).
+            + (float) FolioCharge::where('property_id', $property->id)
+                ->whereDate('charge_date', $dateStr)->where('category', 'pb1')->where('is_void', false)
+                ->where(function ($q) { $q->whereNull('tax_amount')->orWhere('tax_amount', 0); })->sum('amount');
         $ppn = (float) FolioCharge::where('property_id', $property->id)
             ->whereDate('charge_date', $dateStr)->where('tax_code', 'PPN_OUT')->where('is_void', false)->sum('tax_amount');
 

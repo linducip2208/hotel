@@ -130,7 +130,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function journalForm() {
     return {
         lines: [

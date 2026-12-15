@@ -116,7 +116,7 @@ $triggerOptions = [
     </div>
 </form>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('alpine:init', () => {
     Alpine.data('dripForm', (initialSteps) => ({
         steps: initialSteps.length > 0 ? initialSteps.map((s, i) => ({

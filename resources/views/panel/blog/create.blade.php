@@ -3,7 +3,7 @@
 @section('title', isset($post) ? 'Edit Artikel' : 'Tambah Artikel')
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     var title = document.querySelector('input[name="title"]');
     var slug = document.querySelector('input[name="slug"]');

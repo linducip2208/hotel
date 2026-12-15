@@ -357,7 +357,7 @@
     </div>
 </section>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function() {
         var reveals = document.querySelectorAll('.reveal');
         if (!reveals.length) return;

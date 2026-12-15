@@ -148,7 +148,7 @@
 
 @push('scripts')
 @if (!empty($trend))
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     var ctx = document.getElementById('trendChart');
     if (!ctx) return;

@@ -182,7 +182,7 @@ class RoomAssignmentService
     /**
      * Get available rooms for a reservation with calculated scores.
      */
-    public function getAvailableOptions(Reservation $reservation): Collection
+    public function getAvailableOptions(Reservation $reservation): \Illuminate\Support\Collection
     {
         $propertyId = $reservation->property_id;
         $checkIn = Carbon::parse($reservation->check_in);

@@ -75,6 +75,15 @@ class FoodWasteController extends Controller
             'status' => 'active',
         ]);
 
+        // HH-FIX: hanya satu target aktif per periode — nonaktifkan target lain
+        // yang rentangnya tumpang tindih agar getStats tidak arbitrer.
+        FoodWasteTarget::where('property_id', app('current_property')->id)
+            ->where('status', 'active')
+            ->where('id', '!=', FoodWasteTarget::where('property_id', app('current_property')->id)->max('id'))
+            ->whereDate('period_start', '<=', $data['period_end'])
+            ->whereDate('period_end', '>=', $data['period_start'])
+            ->update(['status' => 'superseded']);
+
         return back()->with('success', 'Target food waste berhasil disimpan.');
     }
 

@@ -34,7 +34,7 @@
                 @if(in_array($def['type'] ?? '', ['line_chart', 'bar_chart', 'doughnut_chart', 'pie_chart']))
                     @if(!empty($data['labels']) && !empty($data['data']))
                     <canvas id="chart-{{ $loop->index }}" height="220"></canvas>
-                    <script>
+                    <script nonce="{{ $cspNonce ?? '' }}">
                     (function() {
                         var ctx = document.getElementById('chart-{{ $loop->index }}');
                         if (!ctx) return;

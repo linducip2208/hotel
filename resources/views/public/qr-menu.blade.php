@@ -169,7 +169,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function qrMenu() {
     return {
         cart: [],

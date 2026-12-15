@@ -61,7 +61,10 @@ class DocsController extends Controller
 
         $raw = file_get_contents($file['path']);
         $converter = new GithubFlavoredMarkdownConverter([
-            'html_input' => 'allow',
+            // SECURITY: escape raw HTML embedded in docs markdown so a
+            // compromised/contributed .md file cannot inject stored XSS via
+            // {!! $html !!} in docs/show.blade.php. allow_unsafe_links stays off.
+            'html_input' => 'escape',
             'allow_unsafe_links' => false,
         ]);
         $html = (string) $converter->convert($raw);

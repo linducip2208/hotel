@@ -120,7 +120,7 @@
     </div>
 </form>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function laundryForm() {
     return {
         items: [{ item: 'shirt', service: 'wash', qty: 1 }],

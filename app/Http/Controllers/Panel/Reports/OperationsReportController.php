@@ -101,7 +101,8 @@ class OperationsReportController extends Controller
         }
 
         $shifts = CashierShift::where('property_id', $property->id)
-            ->whereBetween(DB::raw('DATE(opened_at)'), [$from, $to])
+            ->whereDate('opened_at', '>=', $from)
+            ->whereDate('opened_at', '<=', $to)
             ->with('cashier')
             ->orderBy('opened_at')
             ->get()
@@ -293,7 +294,8 @@ class OperationsReportController extends Controller
         $to = $request->query('to', now()->toDateString());
 
         $shifts = CashierShift::where('property_id', $property->id)
-            ->whereBetween(DB::raw('DATE(opened_at)'), [$from, $to])
+            ->whereDate('opened_at', '>=', $from)
+            ->whereDate('opened_at', '<=', $to)
             ->with('cashier')
             ->orderBy('opened_at')
             ->get()

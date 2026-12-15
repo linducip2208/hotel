@@ -132,7 +132,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     var ctx = document.getElementById('reviewChart');
     if (!ctx) return;

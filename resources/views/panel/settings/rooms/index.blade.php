@@ -340,7 +340,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     function filterTable() {
         const typeVal = document.getElementById('filterType').value;
         const floorVal = document.getElementById('filterFloor').value;

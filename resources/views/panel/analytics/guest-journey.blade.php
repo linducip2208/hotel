@@ -155,7 +155,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     var trendData = {!! json_encode($trend) !!};
     new Chart(document.getElementById('conversionTrendChart'), {

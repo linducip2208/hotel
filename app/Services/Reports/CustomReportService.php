@@ -75,12 +75,18 @@ class CustomReportService
             $months[] = now()->subMonths($i)->format('Y-m');
         }
 
-        $revenue = DB::table('folio_payments')
+        // HH-FIX: kolomnya payment_date (bukan paid_at); agregasi bulan di PHP
+        // agar portable sqlite/MySQL (tanpa DATE_FORMAT khas-MySQL).
+        $rows = DB::table('folio_payments')
             ->where('property_id', $property->id)
-            ->where('paid_at', '>=', now()->subMonths(6))
-            ->selectRaw("DATE_FORMAT(paid_at, '%Y-%m') as month, SUM(amount) as total")
-            ->groupBy('month')
-            ->pluck('total', 'month');
+            ->whereDate('payment_date', '>=', now()->subMonths(6)->toDateString())
+            ->select(['payment_date', 'amount'])
+            ->get();
+        $revenue = [];
+        foreach ($rows as $r) {
+            $m = substr((string) $r->payment_date, 0, 7);
+            $revenue[$m] = ($revenue[$m] ?? 0) + (float) $r->amount;
+        }
 
         $labels = [];
         $data = [];
@@ -135,8 +141,9 @@ class CustomReportService
             ->join('reservations', 'reservations.id', '=', 'reservation_rooms.reservation_id')
             ->where('reservations.property_id', $property->id)
             ->where('reservations.status', '!=', 'cancelled')
-            ->selectRaw('rooms.room_number, count(*) as bookings')
-            ->groupBy('rooms.room_number')
+            // HH-FIX: kolom rooms adalah `number`, bukan `room_number`.
+            ->selectRaw('rooms.number as room_number, count(*) as bookings')
+            ->groupBy('rooms.number')
             ->orderByDesc('bookings')
             ->limit(10)
             ->get();
@@ -208,7 +215,7 @@ class CustomReportService
     {
         $methods = DB::table('folio_payments')
             ->where('property_id', $property->id)
-            ->where('paid_at', '>=', now()->subMonth())
+            ->whereDate('payment_date', '>=', now()->subMonth()->toDateString())
             ->selectRaw('method, SUM(amount) as total')
             ->groupBy('method')
             ->get();

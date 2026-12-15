@@ -309,7 +309,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function openRefund(id, maxAmount) {
     document.getElementById('refundForm').action = '{{ url("panel/finance/deposits") }}/' + id + '/refund';
     document.getElementById('refundAmount').max = maxAmount;

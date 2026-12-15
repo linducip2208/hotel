@@ -8,8 +8,26 @@ class TranslationService
 {
     public function __construct(protected ProviderRegistry $registry) {}
 
+    /** ISO 639-1 codes didukung untuk terjemahan konten hotel. */
+    public const SUPPORTED_LOCALES = ['id', 'en', 'ar', 'zh', 'ms', 'ja', 'ko', 'th', 'vi', 'fr', 'de', 'es', 'nl', 'ru', 'hi'];
+
     public function translate(int $propertyId, string $text, string $toLocale, ?string $fromLocale = null): array
     {
+        // HH-FIX: validasi input sebelum memanggil provider (hemat token + jelas).
+        if (trim($text) === '') {
+            return ['ok' => false, 'error' => 'Teks kosong tidak bisa diterjemahkan.'];
+        }
+        $toLocale = strtolower(trim($toLocale));
+        if (! in_array($toLocale, self::SUPPORTED_LOCALES, true)) {
+            return ['ok' => false, 'error' => "Bahasa tujuan '{$toLocale}' tidak didukung."];
+        }
+        if ($fromLocale !== null) {
+            $fromLocale = strtolower(trim($fromLocale));
+            if (! in_array($fromLocale, self::SUPPORTED_LOCALES, true)) {
+                return ['ok' => false, 'error' => "Bahasa sumber '{$fromLocale}' tidak didukung."];
+            }
+        }
+
         $adapter = $this->registry->forFeature($propertyId, 'ai_translate');
         if (! $adapter) {
             return ['ok' => false, 'error' => 'No AI provider configured for translation'];

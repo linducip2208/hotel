@@ -168,7 +168,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 let consumeIdx = 1;
 function addConsumeItem() {
     const div = document.getElementById('consumeItems');

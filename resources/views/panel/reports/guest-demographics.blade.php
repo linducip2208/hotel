@@ -3,7 +3,7 @@
 @section('content')
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function() {
     // Age Group Chart
     new Chart(document.getElementById('ageGroupChart'), {

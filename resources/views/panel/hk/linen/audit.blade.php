@@ -60,7 +60,7 @@
     @endif
 </form>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.querySelectorAll('.diff-cell').forEach(function(cell) {
     const systemVal = parseInt(cell.dataset.system);
     const row = cell.closest('tr');

@@ -108,7 +108,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function analytics(campaignId) {
     return {
         stats: { total: 0, sent: 0, opened: 0, clicked: 0, booked: 0 },

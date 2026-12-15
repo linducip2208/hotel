@@ -119,7 +119,7 @@
 
 @if ($rows->isNotEmpty())
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const ctx = document.getElementById('occupancyChart');
     if (!ctx) return;

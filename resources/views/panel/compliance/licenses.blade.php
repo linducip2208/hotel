@@ -195,7 +195,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function editLicense(id, name, number, authority, issue, expiry, reminder, notes) {
     document.getElementById('editLicenseForm').action = '/panel/compliance/licenses/' + id;
     document.getElementById('edit_name').value = name;
