@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="theme-color" content="#f3f3ef">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HotelHub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>@yield('title','Panel') — {{ config('app.name') }}</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link href="https://fonts.bunny.net/css?family=bricolage-grotesque:400,500,600,700|instrument-sans:400,500,600,700&display=swap" rel="stylesheet">
 @vite(['resources/css/app.css','resources/js/app.js'])
@@ -55,12 +60,38 @@
     .panel-top-btn--primary:hover { background: var(--p-accent); border-color: var(--p-accent); color: var(--p-ink); }
     .panel-top-btn--walkin { background: transparent; border-color: var(--p-line); color: var(--p-ink); }
     .panel-top-btn--walkin:hover { background: rgba(19,21,18,.04); border-color: var(--p-ink); color: var(--p-ink); }
+    .panel-install {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        min-height: 44px; padding: 0 10px; border: 1px solid var(--p-line); border-radius: 8px;
+        background: transparent; color: var(--p-ink); font-family: 'Instrument Sans', sans-serif;
+        font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .panel-install:hover { background: rgba(19,21,18,.05); border-color: rgba(19,21,18,.3); }
+    .panel-install:active { transform: translateY(1px); }
+    .panel-install:disabled { cursor: wait; opacity: .65; }
+    .panel-install[hidden] { display: none !important; }
+    .panel-install svg { color: var(--p-accent-dark); }
     .panel-pop > summary { list-style: none; cursor: pointer; }
     .panel-pop > summary::-webkit-details-marker { display: none; }
     .panel-pop__panel { position: absolute; right: 0; top: calc(100% + 8px); min-width: 176px; z-index: 60; background: var(--p-paper); border: 1px solid var(--p-line); border-radius: 9px; padding: 5px; box-shadow: 0 18px 40px -24px rgba(19,21,18,.35); }
     .panel-pop__panel a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; color: #454a42; text-decoration: none; }
     .panel-pop__panel a:hover { background: var(--p-bg); color: var(--p-ink); }
     .panel-pop__panel a[aria-current="true"] { background: var(--p-ink); color: var(--p-bg); font-weight: 600; }
+    .panel-pwa-dialog {
+        width: min(440px, calc(100vw - 32px)); padding: 26px; border: 1px solid var(--p-line);
+        border-radius: 12px; background: var(--p-paper); color: var(--p-ink);
+        box-shadow: 0 28px 80px -30px rgba(19, 21, 18, .45);
+    }
+    .panel-pwa-dialog::backdrop { background: rgba(19, 21, 18, .5); }
+    .panel-pwa-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .panel-pwa-dialog__eyebrow { margin: 0 0 7px; color: var(--p-accent-dark); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .panel-pwa-dialog h2 { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 25px; line-height: 1.05; letter-spacing: -.04em; }
+    .panel-pwa-dialog p { margin: 14px 0; color: var(--p-muted); font-size: 13.5px; line-height: 1.6; }
+    .panel-pwa-dialog ol { margin: 0 0 20px; padding-left: 20px; color: var(--p-ink-2); font-size: 13px; line-height: 1.8; }
+    .panel-pwa-dialog__close { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--p-line); border-radius: 7px; background: transparent; color: var(--p-ink); cursor: pointer; flex-shrink: 0; }
+    .panel-pwa-dialog__action { display: flex; justify-content: flex-end; }
+    .panel-pwa-dialog__action button { min-height: 44px; padding: 0 17px; border: 0; border-radius: 7px; background: var(--p-ink); color: var(--p-bg); font: 600 13px 'Instrument Sans', sans-serif; cursor: pointer; }
+    .panel-install:focus-visible, .panel-pwa-dialog button:focus-visible { outline: 2px solid var(--p-accent-dark); outline-offset: 3px; }
 
     @media print {
         aside, header, .fi-topbar, nav, button, .no-print { display: none !important; }
@@ -750,6 +781,11 @@
           </div>
       </details>
 
+      <button type="button" class="panel-install" data-pwa-install hidden aria-label="Install HotelHub">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M5 15v4a2 2 0 002 2h10a2 2 0 002-2v-4"/></svg>
+        <span class="hidden sm:inline" data-pwa-install-label>Install</span>
+      </button>
+
       <a href="{{ route('panel.search') }}" class="panel-search-chip" aria-label="Cari di panel (Ctrl K)">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <span>Cari cepat</span>
@@ -809,6 +845,27 @@
     <span>v{{ config('app.version', '1.0') }}</span>
   </footer>
 </div>
+
+<dialog class="panel-pwa-dialog" data-pwa-help aria-labelledby="panel-pwa-help-title">
+  <div class="panel-pwa-dialog__head">
+    <div>
+      <p class="panel-pwa-dialog__eyebrow">Install aplikasi</p>
+      <h2 id="panel-pwa-help-title">Tambah HotelHub ke layar utama</h2>
+    </div>
+    <button type="button" class="panel-pwa-dialog__close" data-pwa-help-close aria-label="Tutup panduan install">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p>Aplikasi web ini dapat dibuka dari layar utama iPhone tanpa melalui tab browser.</p>
+  <ol>
+    <li>Ketuk tombol <strong>Bagikan</strong> di Safari.</li>
+    <li>Pilih <strong>Tambahkan ke Layar Utama</strong>.</li>
+    <li>Ketuk <strong>Tambah</strong> untuk menyimpan.</li>
+  </ol>
+  <div class="panel-pwa-dialog__action">
+    <button type="button" data-pwa-help-close>Mengerti</button>
+  </div>
+</dialog>
 
 <script nonce="{{ $cspNonce ?? '' }}">
 (function () {
@@ -874,10 +931,6 @@
         window.setTimeout(remove, 4500);
     });
 })();
-
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(()=>{});
-}
 
 // Auto-logout on session expiry — intercept 419 before user sees it
 let __csrfToken = null;

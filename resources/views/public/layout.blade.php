@@ -12,6 +12,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#f3f3ef">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="HotelHub">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
     <title>@yield('title', $siteName)</title>
     <meta name="description" content="@yield('description', $siteName . ' — Hotel di ' . ($siteCity ?? 'Indonesia') . '. Reservasi online, pengalaman menginap nyaman, fasilitas lengkap.')">
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -150,6 +158,19 @@
         }
         .site-cta:hover { background: var(--ink-2); color: #fff; }
         .site-cta:hover .site-cta__icon { transform: translate(2px, -2px); }
+        .site-install {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px;
+            background: transparent; color: var(--ink); font-family: var(--font-sans);
+            font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+            transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+        }
+        .site-install:hover { background: var(--paper); border-color: var(--ink); }
+        .site-install:active { transform: translateY(1px); }
+        .site-install:disabled { cursor: wait; opacity: .65; }
+        .site-install[hidden] { display: none !important; }
+        .site-install__icon { display: grid; place-items: center; color: var(--accent-dark); }
+        @media (max-width: 1099px) { .site-actions > .site-install { display: none; } }
         .site-burger {
             display: inline-grid; place-items: center; width: 40px; height: 40px;
             border: 1px solid var(--line); border-radius: 8px; background: transparent;
@@ -180,7 +201,23 @@
         }
         .site-mobile__chips a[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
         .site-mobile__foot { margin-top: 28px; display: grid; gap: 8px; }
-        .site-mobile__foot .btn-primary, .site-mobile__foot .btn-ghost { width: 100%; min-height: 48px; }
+        .site-mobile__foot .btn-primary, .site-mobile__foot .btn-ghost, .site-mobile__foot .site-install { width: 100%; min-height: 48px; }
+        .site-mobile__foot .site-install { justify-content: center; }
+
+        .pwa-dialog {
+            width: min(440px, calc(100vw - 32px)); padding: 26px; border: 1px solid var(--line);
+            border-radius: 12px; background: var(--paper); color: var(--ink);
+            box-shadow: 0 28px 80px -30px rgba(19, 21, 18, .45);
+        }
+        .pwa-dialog::backdrop { background: rgba(19, 21, 18, .5); }
+        .pwa-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+        .pwa-dialog__eyebrow { margin: 0 0 7px; color: var(--accent-dark); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .pwa-dialog h2 { margin: 0; font-family: var(--font-display); font-size: 25px; line-height: 1.05; letter-spacing: -.04em; }
+        .pwa-dialog p { margin: 14px 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+        .pwa-dialog ol { margin: 0 0 20px; padding-left: 20px; color: var(--ink-2); font-size: 13px; line-height: 1.8; }
+        .pwa-dialog__close { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; flex-shrink: 0; }
+        .pwa-dialog__action { display: flex; justify-content: flex-end; }
+        .pwa-dialog__action button { min-height: 44px; padding: 0 17px; border: 0; border-radius: 7px; background: var(--ink); color: var(--bg); font: 600 13px var(--font-sans); cursor: pointer; }
 
         /* Shared buttons (public) */
         .btn-primary, .btn-ghost, .btn-light, .btn-outline-light {
@@ -342,6 +379,12 @@
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
                 </span>
             </a>
+            <button type="button" class="site-install" data-pwa-install hidden>
+                <span class="site-install__icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M5 15v4a2 2 0 002 2h10a2 2 0 002-2v-4"/></svg>
+                </span>
+                <span data-pwa-install-label>Install</span>
+            </button>
 
             <button type="button" class="site-burger" id="siteMenuToggle"
                     aria-controls="siteMobileMenu" aria-expanded="false" aria-label="Buka menu navigasi">
@@ -382,6 +425,12 @@
     @endif
 
     <div class="site-mobile__foot">
+        <button type="button" class="site-install" data-pwa-install hidden>
+            <span class="site-install__icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M5 15v4a2 2 0 002 2h10a2 2 0 002-2v-4"/></svg>
+            </span>
+            <span data-pwa-install-label>Install HotelHub</span>
+        </button>
         <a href="{{ url('/booking') }}" class="btn-primary">Pesan Kamar</a>
         @auth
             <a href="{{ url('/panel') }}" class="btn-ghost">Buka Dashboard</a>
@@ -498,6 +547,27 @@
         </div>
     </div>
 </footer>
+
+<dialog class="pwa-dialog" data-pwa-help aria-labelledby="pwa-help-title">
+    <div class="pwa-dialog__head">
+        <div>
+            <p class="pwa-dialog__eyebrow">Install aplikasi</p>
+            <h2 id="pwa-help-title">Tambah HotelHub ke layar utama</h2>
+        </div>
+        <button type="button" class="pwa-dialog__close" data-pwa-help-close aria-label="Tutup panduan install">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
+    <p>Aplikasi web ini dapat dibuka dari layar utama iPhone tanpa melalui tab browser.</p>
+    <ol>
+        <li>Ketuk tombol <strong>Bagikan</strong> di Safari.</li>
+        <li>Pilih <strong>Tambahkan ke Layar Utama</strong>.</li>
+        <li>Ketuk <strong>Tambah</strong> untuk menyimpan.</li>
+    </ol>
+    <div class="pwa-dialog__action">
+        <button type="button" data-pwa-help-close>Mengerti</button>
+    </div>
+</dialog>
 
 <script nonce="{{ $cspNonce ?? '' }}">
 (function () {

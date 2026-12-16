@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E2952"/>
-  </linearGradient></defs>
-  <rect x="0" y="0" width="512" height="512" rx="115" fill="url(#bg)"/>
-  <path d="M143 96 L256 62 L369 96 L369 122 L256 88 L143 122 Z" fill="#F0D282"/>
-  <text x="256" y="382" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="268" text-anchor="middle" fill="#D4AF37">H</text>
-  <rect x="143" y="410" width="226" height="23" rx="6" fill="#D4AF37"/>
+  <rect width="512" height="512" rx="112" fill="#131512"/>
+  <path d="M104 207 256 105l152 102v190a20 20 0 0 1-20 20H124a20 20 0 0 1-20-20V207Z" fill="none" stroke="#f3f3ef" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M104 208 256 105l152 103" fill="none" stroke="#de4a2c" stroke-width="30" stroke-linecap="square" stroke-linejoin="round"/>
+  <path d="M196 417v-91a60 60 0 0 1 120 0v91" fill="none" stroke="#f3f3ef" stroke-width="22"/>
+  <rect x="147" y="239" width="43" height="43" rx="8" fill="#f3f3ef"/>
+  <rect x="322" y="239" width="43" height="43" rx="8" fill="#f3f3ef"/>
+  <rect x="211" y="349" width="90" height="68" rx="9" fill="#de4a2c"/>
 </svg>
