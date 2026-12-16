@@ -1,9 +1,10 @@
 # Feature Completion Matrix — HotelHub (diperbarui 2026-12-16)
 
 Branch `main` (sudah mencakup `audit/phase1-inventory` + integrasi 109 file concurrent).
-Suite sqlite: **671 passed, 0 failed** (276.078 assertions; suite 2026-12-16).
+Suite sqlite: **673 passed, 0 failed (276.082 assertions)**.
+Suite MySQL 8.4 (`hotel_test`, RefreshDatabase): **673 passed, 0 failed (276.082 assertions)**.
 Bank ide: **120.000 ide unik** (120 fitur × 1000, ID `HHX-*`) di `docs/roadmap/ideas/` (15 file per domain) + 1.200 ide format detail di `1200_DEVELOPMENT_IDEAS.md`.
-Status MySQL: migrate lokal hijau; suite MySQL belum dijalankan ulang setelah integrasi terakhir (sebelumnya 654 passed / 8 failed: 6 AdminPanel pra-ada + 2 PropertySwitch yang kini sudah diperbaiki).
+Catatan MySQL: `AdminPanelTest` sebelumnya memaksa `database.default = sqlite` sehingga gagal saat suite MySQL; kini mengikuti koneksi test aktif dan lulus 6/6 di kedua driver.
 
 | Domain | Status | Bukti |
 |---|---|---|
@@ -40,14 +41,14 @@ Status MySQL: migrate lokal hijau; suite MySQL belum dijalankan ulang setelah in
 | Minibar | ✅ tested (folio posting + auto-charge exactly-once) | MinibarCheckoutTest |
 | PB1 | ✅ tested (regional rate, newest-wins, default 10%) | Pb1CalculatorTest |
 | Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1), LicenseHostSpoofTest (5) |
-| API property binding + contract | ✅ fixed+tested | ResolveApiProperty + ApiContractTest (401 JSON 7 endpoint inti, 404 JSON resource); AttendanceApiTest tetap hijau |
+| API property binding + contract | ✅ fixed+tested | ResolveApiProperty + ApiContractTest (2) + ApiRouteProtectionTest (168 rute `api/v1`, hanya `openapi.json` publik); AttendanceApiTest tetap hijau |
 | Property switch | ✅ fixed+tested | ResolveCurrentProperty; PropertySwitchTest 4/4 |
-| License host-spoof hardening | ✅ selesai+tested | LocalDevBypass (production/staging tidak pernah bypass host lokal) + WizardController 403 setelah instalasi; LicenseHostSpoofTest |
+| License host-spoof hardening | ✅ selesai+tested | LocalDevBypass (production/staging tidak pernah bypass host lokal) + WizardController 403 setelah instalasi; LicenseHostSpoofTest (5) |
 | AI BYOK + budget/audit | ✅ slice baru | AiUsageTracker + ConciergeService gate + test |
 | ComfyUI/Wan render pipeline | ✅ slice baru (butuh GPU host user) | ComfyUIImageService + RenderRoomImageJob + Http::fake test |
 | UI redesign enterprise | ✅ selesai | Landing page + admin dashboard editorial modern; foto hotel asli hasil restore data lama; responsif 390–1440px; StaticBladeAuditTest |
+| Performance benchmark p95 formal | ✅ baseline tersedia | `php artisan benchmark:core` (MySQL lokal, 20 iterasi): GET / p95 113.58 ms, GET /rooms 95.50 ms, dashboard 7-day aggregate 19.14 ms, semua PASS budget 2000 ms; `PERFORMANCE_BENCHMARK.md`; `BenchmarkCoreCommandTest`; load/stress test produksi tetap follow-up |
 | Mass-assignment audit menyeluruh | 🟡 audit pola selesai, follow-up non-P0 | mayoritas `$guarded=['id']` + FormRequest; audit RBAC per-rute lanjutan belum |
-| Performance benchmark p95 formal | ⏳ belum | belum ada benchmark formal; optimasi query/lock/cache sudah ada |
 
 Catatan: `PENDING_CONCURRENT.md` sudah ditandai selesai; 109 file dirty concurrent
 sudah di-merge ke `main` (commit `46481c0`), lalu item tindak lanjut diterapkan

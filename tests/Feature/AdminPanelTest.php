@@ -7,8 +7,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    config(['database.default' => 'sqlite']);
-
     $this->admin = AdminUser::create([
         'email' => 'root@saas.test',
         'password' => bcrypt('super-secret-password'),
