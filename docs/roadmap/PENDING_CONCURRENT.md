@@ -1,50 +1,45 @@
 # Pending Integration — perubahan di file milik agen concurrent
 
-File-file ini sedang dimodifikasi agen lain (109 file dirty). Perbaikan di bawah
-sudah diterapkan di worktree TAPI SENGAJA TIDAK DI-COMMIT untuk menghindari
-konflik. Terapkan ulang setelah integrasi branch concurrent selesai.
+Status: **SELESAI (2026-12-16)** — 109 file dirty sudah di-merge ke `main`,
+dan seluruh item yang sebelumnya tertunda sudah diterapkan + diuji.
 
-## 1. app/Http/Controllers/Public/BookingEngineController.php (~baris 316)
-Fungsi: hitung ketersediaan fallback saat baris inventory belum ada.
-Tambahkan filter hk_status (OOO tercatat di hk_status, bukan fo_status):
+## 1. BookingEngineController — fallback availability OOO
+`app/Http/Controllers/Public/BookingEngineController.php` sudah memfilter
+`fo_status != out_of_order` **dan** `hk_status != out_of_order` pada fallback
+hitungan kamar. Diverifikasi lewat `BookingEngineFlowTest`.
 
-```php
-return (int) Room::where('property_id', $propertyId)
-    ->where('room_type_id', $roomTypeId)
-    ->where('is_active', true)
-    ->where('fo_status', '!=', 'out_of_order')
-    ->where('hk_status', '!=', 'out_of_order')   // <-- TAMBAHKAN
-    ->count();
-```
+## 2. KioskController publik — check-in, lookup, receipt
+`app/Http/Controllers/Public/KioskController.php`:
+- `checkin()` memakai `$reservation->property_id` (bukan `app('current_property')`),
+  status kanonis `checked_in`, update kamar `fo_status = 'occupied'` dengan guard `room_id`.
+- `lookup()` dan `printReceipt()` memakai resolver properti aman
+  (`current_property` bila ter-bind, fallback properti aktif pertama) sehingga
+  tidak 500 saat route publik tanpa middleware `property`.
+- Diverifikasi lewat `KioskFlowTest` (termasuk test tanpa binding
+  `current_property`).
 
-## 2. app/Http/Controllers/Public/KioskController.php — checkin()
-- Ganti `app('current_property')->id` dengan `$reservation->property_id`
-  (route /kiosk/* tanpa middleware property → 500 bila belum ter-bind).
-- Status `in_house` → `checked_in` (kanonis).
-- Update kamar: `fo_status = 'occupied'` (bukan `hk_status = 'occupied'`),
-  dengan guard `if ($rr->room_id)`.
+## 3. ResolveCurrentProperty — property switch
+`app/Http/Middleware/ResolveCurrentProperty.php` menghormati
+`session('current_property_id')` untuk `super_owner`/`manager` (atau user tanpa
+`property_id`), sementara user yang ter-scope tetap dipaksa ke propertinya.
+`PropertySwitchTest`: 4 passed.
 
-## 3. app/Http/Middleware/ResolveCurrentProperty.php (DIBLOKIR — jangan sentuh)
-PropertySwitchTest 2 gagal karena middleware memaksa user ber-property_id
-kembali ke propertinya sendiri, mengabaikan session switch yang sah untuk
-role super_owner/manager. Perbaikan (oleh pemilik file):
-```php
-$user = $request->user();
-if ($user && session()->has('current_property_id')) {
-    $target = Property::find(session('current_property_id'));
-    if ($target && ($user->property_id === null
-        || $user->hasAnyRole(['super_owner', 'manager'])
-        || $target->id === $user->property_id)) {
-        // hormati session switch
-    }
-}
-```
-Detail ekspektasi lihat tests/Feature/PropertySwitchTest.php.
+## 4. License host-spoof hardening
+- Ditambahkan `app/Support/LocalDevBypass.php`: bypass host lokal
+  (`localhost`, `127.0.0.1`, `*.test`, `*.localhost`) **hanya** di environment
+  `local`/`testing`, tidak pernah di production/staging.
+- `RequirePair`, `EnsureLicenseValid`, `InjectLicenseStatus` memakai helper ini.
+- `WizardController` menolak seluruh aksi setup (`connection-check`, `pair`,
+  `property`, `createAdmin`) setelah instalasi selesai (403) untuk mencegah
+  pembuatan admin/properti liar.
+- Diverifikasi lewat `LicenseHostSpoofTest` (5 passed).
 
-## 4. app/Http/Controllers/Panel/Compliance/LicenseController.php (DIBLOKIR)
-Host-spoof hardening untuk bypass localhost + exempt path — menunggu pemilik file.
-
-## 5. app/Models/Reservation.php (DIBLOKIR — $fillable & komisi snapshot)
-- Tambah `commission_pct`, `commission_amount` + simpan snapshot saat
-  TravelAgentService::productionReport dipakai (hindari retroaktivitas).
-- Catatan: mass-assignment audit sudah membuktikan pola aman; hanya tambah kolom.
+## 5. Reservation — snapshot komisi travel agent
+- Migration `2026_12_16_000001_add_commission_snapshot_to_reservations_table.php`
+  menambah `commission_pct` dan `commission_amount` nullable.
+- `Reservation` `$fillable` + casts ditambah; `ReservationService::create()`
+  menyimpan snapshot dari `TravelAgent::default_commission_pct` saat booking dibuat.
+- `TravelAgentService::commissionFor()` dan `productionReport()` memprioritaskan
+  snapshot (fallback ke persentase agen saat ini untuk data lama).
+- Diverifikasi lewat `TravelAgentCommissionTest` (termasuk perubahan persentase
+  agen setelah booking).

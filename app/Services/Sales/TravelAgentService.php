@@ -11,6 +11,11 @@ class TravelAgentService
 {
     public function commissionFor(Reservation $reservation): float
     {
+        // Prioritaskan snapshot komisi yang tersimpan saat booking dibuat.
+        if ($reservation->commission_amount !== null) {
+            return (float) $reservation->commission_amount;
+        }
+
         $reservation->loadMissing('travelAgent');
 
         $agent = $reservation->travelAgent;
@@ -53,11 +58,14 @@ class TravelAgentService
 
             $revenue = (float) $rows->sum('total_room');
             $nights = 0;
+            $pct = (float) $agent->default_commission_pct;
+            $commission = 0.0;
             foreach ($rows as $row) {
                 $nights += (int) Carbon::parse($row->check_in)->diffInDays(Carbon::parse($row->check_out));
+                $commission += $row->commission_amount !== null
+                    ? (float) $row->commission_amount
+                    : ((float) $row->total_room * $pct / 100);
             }
-
-            $pct = (float) $agent->default_commission_pct;
 
             $report[] = [
                 'agent_id' => $agent->id,
@@ -66,7 +74,7 @@ class TravelAgentService
                 'bookings' => $rows->count(),
                 'nights' => $nights,
                 'revenue' => $revenue,
-                'commission' => round($revenue * $pct / 100, 2),
+                'commission' => round($commission, 2),
             ];
         }
 

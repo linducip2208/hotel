@@ -39,7 +39,7 @@ use App\Http\Controllers\Api\V1\SurveyController;
 use App\Http\Controllers\Api\V1\WebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->middleware(['license', 'auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1')->middleware(['license', 'auth:sanctum', 'throttle:api', 'api.property'])->group(function () {
     Route::get('properties', [PropertyController::class, 'index']);
     Route::get('properties/{id}', [PropertyController::class, 'show']);
     Route::patch('properties/{id}', [PropertyController::class, 'update']);

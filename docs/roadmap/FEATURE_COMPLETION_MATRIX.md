@@ -1,15 +1,16 @@
-# Feature Completion Matrix — HotelHub (2026-11-14)
+# Feature Completion Matrix — HotelHub (diperbarui 2026-12-16)
 
-Branch `audit/phase1-inventory`, suite sqlite: **660 passed, 2 failed (PropertySwitch — middleware file milik agen concurrent, tidak boleh disentuh), 1 skipped, 276014 assertions**.
+Branch `main` (sudah mencakup `audit/phase1-inventory` + integrasi 109 file concurrent).
+Suite sqlite: **671 passed, 0 failed** (276.078 assertions; suite 2026-12-16).
 Bank ide: **120.000 ide unik** (120 fitur × 1000, ID `HHX-*`) di `docs/roadmap/ideas/` (15 file per domain) + 1.200 ide format detail di `1200_DEVELOPMENT_IDEAS.md`.
-MySQL 8.4 (`hotel_test`): **654 passed, 8 failed (6 AdminPanel pra-ada + 2 PropertySwitch terblokir)**.
+Status MySQL: migrate lokal hijau; suite MySQL belum dijalankan ulang setelah integrasi terakhir (sebelumnya 654 passed / 8 failed: 6 AdminPanel pra-ada + 2 PropertySwitch yang kini sudah diperbaiki).
 
 | Domain | Status | Bukti |
 |---|---|---|
 | FO Reservasi | ✅ done+tested | ReservationFlow/CheckInOut/Filter/BookingEngine tests |
 | Night Audit | ✅ done+tested | NightAuditServiceTest |
 | Cashier Shift | ✅ done+tested | CashierShiftTest + ReportTest |
-| Kiosk/E-Reg/DigitalKey/OOO/TapeChart/AI-assign | 🟡 fungsional, tanpa test khusus | route+service ada; test = follow-up HH |
+| Kiosk/E-Reg/DigitalKey/OOO/TapeChart/AI-assign | ✅ fungsional + KioskFlowTest | kiosk publik (lookup/checkin/receipt) aman tanpa binding `current_property`; test publik tanpa binding; sisanya route+service ada |
 | Journal + Folio posting | ✅ done+tested, **idempotent** (P0 round2) | JournalPosterTest + SecurityP0Round2Test |
 | AR | ✅ tested (aging buckets, mark overdue, per-account) | ArAgingServiceTest |
 | TB/P&L/BS + period lock | ✅ tested | FinanceReportsTest |
@@ -22,6 +23,7 @@ MySQL 8.4 (`hotel_test`): **654 passed, 8 failed (6 AdminPanel pra-ada + 2 Prope
 | PB1/BankReco/Budget/Owner/Chargeback/FX | 🟡 fungsional, tanpa test khusus | service ada; test = follow-up |
 | Channel (9 adapter, ARI, mapping, parity, override, dynamic pricing, agency, allotment) | ✅ parity kini tested (3 bug fixed: skema snapshot, harga direct-0, tanda breach terbalik) | ParityMonitorTest + ChannelSyncTest; ARI e2e = follow-up |
 | Revenue (AI agent, weather, upsell, packaging, shopper, RMS, forecast accuracy) | ✅ weather + upsell + packaging tested (Package cast fix) | WeatherPricingTest, UpsellEngineTest, DynamicPackagingTest, DemandForecasterTest; sisanya follow-up |
+| Travel agent commission | ✅ snapshot historis tested | TravelAgentCommissionTest (6) + TravelAgentServiceTest (4); migration `2026_12_16_000001_add_commission_snapshot_to_reservations_table` |
 | Guest/Mktg/POS/BookingEngine | ✅ core tested | LoyaltyServiceTest + BookingEngineFlowTest |
 | HK/IoT/Asset/Event/HR/Sustainability/PSEO | ✅ fungsional; minibar tested | PayrollServiceTest, HrTest, ReportTest, MinibarCheckoutTest |
 | HK auto-assign | ✅ tested (assignee→user fix + default_floor) | HkAutoAssignTest |
@@ -37,12 +39,16 @@ MySQL 8.4 (`hotel_test`): **654 passed, 8 failed (6 AdminPanel pra-ada + 2 Prope
 | AI concierge/sentiment | ✅ tested (soft-fail, neutral default) | AiFallbackAndBudgetTest |
 | Minibar | ✅ tested (folio posting + auto-charge exactly-once) | MinibarCheckoutTest |
 | PB1 | ✅ tested (regional rate, newest-wins, default 10%) | Pb1CalculatorTest |
-| Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1) |
+| Security P0 | ✅ fixed+tested | SecurityP0FixesTest (3), SecurityP0Round2Test (4), TwoFactorThrottleTest (1), LicenseHostSpoofTest (5) |
+| API property binding + contract | ✅ fixed+tested | ResolveApiProperty + ApiContractTest (401 JSON 7 endpoint inti, 404 JSON resource); AttendanceApiTest tetap hijau |
+| Property switch | ✅ fixed+tested | ResolveCurrentProperty; PropertySwitchTest 4/4 |
+| License host-spoof hardening | ✅ selesai+tested | LocalDevBypass (production/staging tidak pernah bypass host lokal) + WizardController 403 setelah instalasi; LicenseHostSpoofTest |
 | AI BYOK + budget/audit | ✅ slice baru | AiUsageTracker + ConciergeService gate + test |
 | ComfyUI/Wan render pipeline | ✅ slice baru (butuh GPU host user) | ComfyUIImageService + RenderRoomImageJob + Http::fake test |
-| UI redesign enterprise | ⏳ belum mulai | diblokir: 109 file view dirty milik agen concurrent; StaticBladeAuditTest menjaga no-placeholder |
-| Mass-assignment audit menyeluruh | ⏳ terjadwal | pola $guarded=['id'] + FormRequest; butuh audit per-Request |
-| License Host-spoof hardening | ⏳ terjadwal | file terkait dirty milik agen concurrent — tidak disentuh |
+| UI redesign enterprise | ✅ selesai | Landing page + admin dashboard editorial modern; foto hotel asli hasil restore data lama; responsif 390–1440px; StaticBladeAuditTest |
+| Mass-assignment audit menyeluruh | 🟡 audit pola selesai, follow-up non-P0 | mayoritas `$guarded=['id']` + FormRequest; audit RBAC per-rute lanjutan belum |
+| Performance benchmark p95 formal | ⏳ belum | belum ada benchmark formal; optimasi query/lock/cache sudah ada |
 
-Catatan: file dirty agen concurrent (109 file, `git status`) tidak disentuh sama sekali.
-Stash `stash@{0}` (WIP main) tetap utuh.
+Catatan: `PENDING_CONCURRENT.md` sudah ditandai selesai; 109 file dirty concurrent
+sudah di-merge ke `main` (commit `46481c0`), lalu item tindak lanjut diterapkan
+di commit berikutnya. Stash `stash@{0}` (WIP main) tetap utuh.

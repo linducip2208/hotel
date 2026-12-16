@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\LocalLicense;
 use App\Services\License\LicenseManager;
 use App\Services\LicenseClient;
+use App\Support\LocalDevBypass;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -85,18 +86,10 @@ class EnsureLicenseValid
             return true;
         }
 
-        if ($this->isLocalDev($domain)) {
+        if (LocalDevBypass::isDevHost($domain)) {
             return true;
         }
 
         return false;
-    }
-
-    private function isLocalDev(string $host): bool
-    {
-        return $host === 'localhost'
-            || $host === '127.0.0.1'
-            || str_ends_with($host, '.test')
-            || str_ends_with($host, '.localhost');
     }
 }

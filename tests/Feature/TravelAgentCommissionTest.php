@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\RoomType;
 use App\Models\TravelAgent;
 use App\Services\Fo\ReservationService;
+use App\Services\Sales\TravelAgentService;
 
 beforeEach(function () {
     $this->property = Property::create([
@@ -141,4 +142,35 @@ it('links allotment pickup to agent production scope', function () {
 
     expect($agent->allotments_count)->toBe(1)
         ->and($agent->allotments->first()->remaining)->toBe(7);
+});
+
+it('menyimpan snapshot komisi dan tidak berubah saat persentase agen diubah', function () {
+    $agent = TravelAgent::create([
+        'property_id' => $this->property->id, 'name' => 'Snapshot Tours', 'default_commission_pct' => 10,
+    ]);
+
+    $first = taReservation($this->svc, $this->property, $this->roomType, $this->ratePlan, $agent, 1, 3);
+
+    expect((float) $first->commission_pct)->toBe(10.0)
+        ->and((float) $first->commission_amount)->toBe(100000.0);
+
+    // Ubah persentase agen setelah booking pertama dibuat.
+    $agent->update(['default_commission_pct' => 20]);
+    $svc = app(TravelAgentService::class);
+    $report = $svc->productionReport($this->property, now()->toDateString(), now()->addDays(30)->toDateString());
+
+    expect($svc->commissionFor($first->fresh()))->toBe(100000.0)
+        ->and($report[0]['commission'])->toBe(100000.0);
+
+    // Booking baru memakai persentase baru.
+    $second = taReservation($this->svc, $this->property, $this->roomType, $this->ratePlan, $agent->fresh(), 5, 6);
+
+    expect((float) $second->commission_pct)->toBe(20.0)
+        ->and((float) $second->commission_amount)->toBe(100000.0);
+
+    $report = $svc->productionReport($this->property, now()->toDateString(), now()->addDays(30)->toDateString());
+
+    expect($report[0]['bookings'])->toBe(2)
+        ->and($report[0]['revenue'])->toBe(1500000.0)
+        ->and($report[0]['commission'])->toBe(200000.0);
 });

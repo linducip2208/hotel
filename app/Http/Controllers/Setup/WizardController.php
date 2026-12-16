@@ -47,6 +47,10 @@ class WizardController extends Controller
 
     public function connectionCheck(Request $request)
     {
+        if ($this->installationCompleted()) {
+            abort(403, 'Instalasi sudah selesai.');
+        }
+
         $checks = [
             'database' => $this->safeCheck(fn () => DB::connection()->getPdo() !== null),
             'storage' => $this->safeCheck(fn () => is_writable(storage_path())),
@@ -63,6 +67,10 @@ class WizardController extends Controller
 
     public function pair(Request $request, LicenseManager $manager)
     {
+        if ($this->installationCompleted()) {
+            abort(403, 'Instalasi sudah selesai.');
+        }
+
         $request->validate([
             'license_key' => ['required', 'string', 'regex:/^HMS(-[A-Z0-9]{5}){4}$/i'],
         ]);
@@ -77,6 +85,10 @@ class WizardController extends Controller
 
     public function property(Request $request)
     {
+        if (Property::exists()) {
+            abort(403, 'Properti sudah dikonfigurasi.');
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'legal_name' => ['nullable', 'string', 'max:255'],
@@ -97,6 +109,10 @@ class WizardController extends Controller
 
     public function createAdmin(Request $request)
     {
+        if (User::exists()) {
+            abort(403, 'Akun admin sudah dikonfigurasi.');
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -123,6 +139,11 @@ class WizardController extends Controller
     public function done()
     {
         return view('setup.done');
+    }
+
+    protected function installationCompleted(): bool
+    {
+        return Property::exists() && User::exists();
     }
 
     protected function safeCheck(\Closure $fn): bool

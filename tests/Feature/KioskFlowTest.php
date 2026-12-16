@@ -92,3 +92,14 @@ it('rejects a duplicate kiosk session for the same reservation (idempotent)', fu
     expect($second->id)->toBe($first->id)
         ->and(KioskSession::where('reservation_id', $this->reservation->id)->count())->toBe(1);
 });
+
+it('public kiosk lookup and receipt work without current_property binding', function () {
+    app()->forgetInstance('current_property');
+
+    $this->postJson(route('kiosk.lookup'), ['ref' => $this->reservation->ref])
+        ->assertOk()
+        ->assertJsonPath('found', true)
+        ->assertJsonPath('reservation.ref', $this->reservation->ref);
+
+    $this->get(route('kiosk.print', $this->reservation->id))->assertOk();
+});

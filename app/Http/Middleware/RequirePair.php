@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\LicenseClient;
+use App\Support\LocalDevBypass;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +50,7 @@ class RequirePair
             return true;
         }
         if (str_starts_with($path, '/_debugbar')) {
-            return true;
+            return LocalDevBypass::allowed($request);
         }
 
         if ($path === '/sitemap.xml' || str_starts_with($path, '/sitemap-')) {
@@ -59,18 +60,10 @@ class RequirePair
             return true;
         }
 
-        if ($this->isLocalDev($request->getHost())) {
+        if (LocalDevBypass::allowed($request)) {
             return true;
         }
 
         return false;
-    }
-
-    private function isLocalDev(string $host): bool
-    {
-        return $host === 'localhost'
-            || $host === '127.0.0.1'
-            || str_ends_with($host, '.test')
-            || str_ends_with($host, '.localhost');
     }
 }

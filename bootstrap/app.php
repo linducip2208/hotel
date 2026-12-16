@@ -7,6 +7,7 @@ use App\Http\Middleware\InitializeTenancy;
 use App\Http\Middleware\InjectLicenseStatus;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RequirePair;
+use App\Http\Middleware\ResolveApiProperty;
 use App\Http\Middleware\ResolveCurrentProperty;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -50,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'property' => ResolveCurrentProperty::class,
+            'api.property' => ResolveApiProperty::class,
             'idempotency' => IdempotencyKey::class,
             'captcha' => VerifyCaptcha::class,
             'tenancy' => InitializeTenancy::class,

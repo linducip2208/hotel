@@ -36,6 +36,7 @@ class Reservation extends Model
     // validated attributes only — never $request->all().
     protected $fillable = [
         'property_id', 'ref', 'primary_guest_id', 'company_id', 'travel_agent_id',
+        'commission_pct', 'commission_amount',
         'source', 'source_ref', 'check_in', 'check_out', 'nights', 'adults',
         'children', 'children_ages', 'status', 'total_room', 'total_addons',
         'service_charge', 'tax_total', 'grand_total', 'balance', 'currency',
@@ -62,6 +63,8 @@ class Reservation extends Model
         'balance' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'cancellation_penalty' => 'decimal:2',
+        'commission_pct' => 'decimal:3',
+        'commission_amount' => 'decimal:2',
     ];
 
     public function property()

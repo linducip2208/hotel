@@ -39,13 +39,20 @@ class ResolveCurrentProperty
             // Header tidak valid → abaikan, lanjut ke resolusi aman di bawah.
         }
 
-        // Session id wajib milik user bila user terikat ke satu properti.
+        // Session id wajib milik user bila user terikat ke satu properti,
+        // kecuali super_owner/manager yang boleh berpindah properti lewat sesi.
         if ($id = session('current_property_id')) {
             $prop = Property::find($id);
             if ($prop) {
-                if ($user && $user->property_id !== null && (int) $user->property_id !== (int) $prop->id) {
-                    // Session menunjuk properti lain → tolak, paksa properti milik user.
-                    return Property::find($user->property_id);
+                if ($user) {
+                    $canSwitch = $user->property_id === null
+                        || (int) $user->property_id === (int) $prop->id
+                        || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['super_owner', 'manager']));
+
+                    if (! $canSwitch) {
+                        // Session menunjuk properti lain → tolak, paksa properti milik user.
+                        return Property::find($user->property_id);
+                    }
                 }
 
                 return $prop;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
 use Illuminate\Http\Request;
@@ -31,7 +32,10 @@ final class KioskController extends Controller
         }
         RateLimiter::hit($key, 60);
 
-        $pid = app('current_property')->id;
+        $pid = $this->kioskPropertyId();
+        if (! $pid) {
+            return response()->json(['found' => false, 'message' => 'Reservation not found.']);
+        }
 
         // Nested closure fixes orWhere precedence leak (previously the
         // orWhereHas could match reservations of ANY property).
@@ -106,9 +110,26 @@ final class KioskController extends Controller
     /** Print registration receipt. */
     public function printReceipt(int $reservationId)
     {
-        $pid = app('current_property')->id;
+        $pid = $this->kioskPropertyId();
+        abort_unless($pid !== null, 404);
+
         $reservation = Reservation::where('property_id', $pid)->with('primaryGuest', 'rooms.roomType')->findOrFail($reservationId);
 
         return view('public.kiosk-receipt', compact('reservation'));
+    }
+
+    /**
+     * Route kiosk publik tidak memakai middleware `property`, jadi jangan
+     * bergantung pada app('current_property') yang bisa belum ter-bind.
+     */
+    private function kioskPropertyId(): ?int
+    {
+        if (app()->bound('current_property') && app('current_property')) {
+            return (int) app('current_property')->id;
+        }
+
+        $id = Property::where('is_active', true)->orderBy('id')->value('id') ?? Property::orderBy('id')->value('id');
+
+        return $id ? (int) $id : null;
     }
 }

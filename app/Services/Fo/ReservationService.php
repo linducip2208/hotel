@@ -17,8 +17,10 @@ use App\Models\Reservation;
 use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\TravelAgent;
 use App\Services\Accounting\Pb1Calculator;
 use App\Services\Audit\AuditLogger;
+use App\Services\Compliance\WnaReporter;
 use App\Services\Hk\MinibarService;
 use App\Services\Promo\PromoService;
 use Carbon\Carbon;
@@ -92,12 +94,27 @@ class ReservationService
             $taxableBase = $discountedRoomTotal + $totalAddons + $serviceCharge;
             $pb1 = $this->pb1->calculate($property, $taxableBase);
 
+            // Snapshot komisi agen saat reservasi dibuat agar perubahan/persentase
+            // agen di kemudian hari tidak mengubah komisi historis.
+            $travelAgentId = $payload['travel_agent_id'] ?? null;
+            $commissionPct = null;
+            $commissionAmount = null;
+            if ($travelAgentId) {
+                $agent = TravelAgent::find($travelAgentId);
+                if ($agent) {
+                    $commissionPct = (float) $agent->default_commission_pct;
+                    $commissionAmount = round($totalRoom * $commissionPct / 100, 2);
+                }
+            }
+
             $reservation = Reservation::create([
                 'property_id' => $property->id,
                 'ref' => $this->generateRef($property),
                 'primary_guest_id' => $guest->id,
                 'company_id' => $payload['company_id'] ?? null,
-                'travel_agent_id' => $payload['travel_agent_id'] ?? null,
+                'travel_agent_id' => $travelAgentId,
+                'commission_pct' => $commissionPct,
+                'commission_amount' => $commissionAmount,
                 'source' => $payload['source'] ?? 'direct',
                 'source_ref' => $payload['source_ref'] ?? null,
                 'check_in' => $checkIn,
@@ -366,7 +383,7 @@ class ReservationService
             // Kepatuhan imigrasi: catat WNA saat check-in (best-effort,
             // tidak boleh menggagalkan check-in).
             try {
-                app(\App\Services\Compliance\WnaReporter::class)->captureFromReservation($r->fresh());
+                app(WnaReporter::class)->captureFromReservation($r->fresh());
             } catch (\Exception $e) {
                 Log::warning('WNA capture failed on check-in', [
                     'reservation_id' => $r->id, 'error' => $e->getMessage(),
