@@ -34,8 +34,11 @@ jobs:
             git fetch --tags
             git checkout ${{ inputs.tag }}
             composer install --no-dev --optimize-autoloader --no-interaction
-            npm ci --omit=dev
+            export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+            npm ci
             npm run build
+            npm prune --omit=dev
+            unset PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
             php artisan down --secret=prod-deploy
             php artisan migrate --force
             php artisan config:cache

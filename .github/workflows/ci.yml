@@ -6,10 +6,33 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Frontend Build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+      - name: Build assets
+        run: npm run build
+
   test:
     runs-on: ubuntu-latest
-    name: PHP Tests
+    name: PHP Tests (MySQL)
 
     services:
       mysql:
@@ -80,6 +103,45 @@ jobs:
           DB_DATABASE: hotel_testing
           DB_USERNAME: hms
           DB_PASSWORD: hms_test
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+        run: php vendor/bin/pest --coverage --min=20
+
+  test-sqlite:
+    runs-on: ubuntu-latest
+    name: PHP Tests (SQLite)
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, bcmath, intl, pdo_sqlite, gd, imagick
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Cache composer
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Copy .env
+        run: cp .env.example .env
+
+      - name: Generate key
+        run: php artisan key:generate
+
+      - name: Run Pest (SQLite)
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
           CACHE_STORE: array
           QUEUE_CONNECTION: sync
           SESSION_DRIVER: array
